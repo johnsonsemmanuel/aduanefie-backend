@@ -1,63 +1,22 @@
-{{--
-    Remote-marketer admin screens, shown only to the super admin.
-
-    The payout queue is the only place a marketer payout can be approved or
-    recorded as paid, so this is deliberately outside the employee permission
-    set: role 1 only, not module_permission_check().
-
-    Included by every module sidebar because the module changes which sidebar
-    the layout renders, and the pages themselves are module-independent.
---}}
+{{-- Keep programme operations together across legacy module sidebars. Route
+     permissions remain enforced by controllers; this is navigation only. --}}
 @if (auth('admin')->user()?->role_id == 1)
-    <li class="nav-item">
-        <small class="nav-subtitle" title="Remote marketers">Remote marketers</small>
-        <small class="tio-more-horizontal nav-subtitle-replacer"></small>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/marketer') || Request::is('admin/marketer/stores*') || Request::is('admin/marketer-applications*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.marketer.index') }}" title="Remote Marketers">
-            <i class="tio-user nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Remote Marketers</span>
-        </a>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/marketer/commissions*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.marketer.commissions') }}" title="Commission ledger">
-            <i class="tio-chart-pie-1 nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Commission ledger</span>
-        </a>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/marketer/payouts*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.marketer.payouts') }}" title="Marketer payouts">
-            <i class="tio-money nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Marketer payouts</span>
-        </a>
-    </li>
-
-    <li class="nav-item">
-        <small class="nav-subtitle" title="Agro & Field Programs">Agro &amp; Field Programs</small>
-        <small class="tio-more-horizontal nav-subtitle-replacer"></small>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/regional-tours*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.regional-tours.index') }}" title="Regional Tours">
-            <i class="tio-map nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Regional Tours</span>
-        </a>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/backyard-farmers*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.backyard-farmers.index') }}" title="Backyard Farmers">
-            <i class="tio-home-vs-1-outlined nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Backyard Farmers</span>
-        </a>
-    </li>
-
-    <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/farming-settings*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ url('/admin/business-settings/farming-settings') }}" title="Farming Settings">
-            <i class="tio-tune nav-icon"></i>
-            <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Farming Settings</span>
-        </a>
-    </li>
+<li class="nav-item"><small class="nav-subtitle">Partners &amp; field operations</small></li>
+@php($programmeGroups = [
+ ['Farmers & partners', Request::is('admin/marketer') || Request::is('admin/marketer/stores*') || Request::is('admin/marketer-applications*'), [
+  ['admin.marketer-applications.index','Applications & accounts'],['admin.marketer.index','Farmer attribution'],
+ ]],
+ ['Field operations',Request::is('admin/regional-tours*') || Request::is('admin/backyard-farmers*') || Request::is('admin/business-settings/farming-settings*'),[
+  ['admin.regional-tours.requests','Visit requests'],['admin.regional-tours.index','Scheduled tours'],['admin.backyard-farmers.index','Backyard farmer approvals'],
+ ]],
+ ['Marketer earnings',Request::is('admin/marketer/commissions*') || Request::is('admin/marketer/payouts*'),[
+  ['admin.marketer.commissions','Commission ledger'],['admin.marketer.payouts','Payout approvals'],
+ ]],
+])
+@foreach($programmeGroups as [$label,$open,$links])
+<li class="nav-item"><details @if($open) open @endif><summary class="nav-link" style="cursor:pointer;min-height:44px;">{{ $label }}</summary>
+@foreach($links as [$route,$title])<a class="nav-link pl-5" href="{{ route($route) }}">{{ $title }}</a>@endforeach
+@if($label==='Field operations')<a class="nav-link pl-5" href="{{ url('/admin/business-settings/farming-settings') }}">Programme settings</a>@endif
+</details></li>
+@endforeach
 @endif

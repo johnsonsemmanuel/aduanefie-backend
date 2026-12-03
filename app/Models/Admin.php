@@ -132,6 +132,11 @@ class Admin extends Authenticatable
         return $this->hasMany(MarketerPayout::class, 'marketer_id');
     }
 
+    public function latestMarketerInvitation()
+    {
+        return $this->hasOne(\App\Models\MarketerInvitation::class, 'marketer_id')->latestOfMany();
+    }
+
     public function isMarketer(): bool
     {
         return (int) $this->role_id === (int) config('marketer.role_id', 5);

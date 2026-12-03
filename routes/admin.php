@@ -356,6 +356,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
 
         Route::group(['prefix' => 'regional-tours', 'as' => 'regional-tours.', 'middleware' => ['module:settings', 'actch']], function () {
+            Route::get('requests', [\App\Http\Controllers\RegionalVisitRequestController::class, 'adminIndex'])->name('requests');
+            Route::post('requests/{id}', [\App\Http\Controllers\RegionalVisitRequestController::class, 'adminUpdate'])->name('requests.update');
             Route::get('/', 'RegionalTourController@index')->name('index');
             Route::post('/', 'RegionalTourController@store')->name('store');
             Route::post('{id}/status', 'RegionalTourController@updateStatus')->name('status');
@@ -368,6 +370,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('export', 'MarketerApplicationController@exportCsv')->name('export');
             Route::post('backfill-codes', 'MarketerApplicationController@backfillCodes')->name('backfill-codes');
             Route::get('marketers/{id}', 'MarketerApplicationController@showMarketer')->name('show');
+            Route::post('marketers/{id}/invitation', 'MarketerApplicationController@resendInvitation')->middleware('throttle:10,1')->name('resend-invitation');
             Route::post('marketers/{id}/send-login', 'MarketerApplicationController@sendMarketerLogin')->name('send-login');
             Route::post('marketers/send-batch', 'MarketerApplicationController@sendBatchLogins')->name('send-batch');
             Route::post('{id}/approve', 'MarketerApplicationController@approve')->name('approve');

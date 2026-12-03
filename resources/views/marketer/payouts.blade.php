@@ -12,7 +12,7 @@
 
 @section('content')
     <div class="card">
-        <h1>Payouts</h1>
+        <p><a href="{{ route('marketer.commissions') }}">Commission ledger</a></p><h1>Payouts</h1>
         <p class="muted small" style="margin-top:0;">
             A payout reserves the commissions listed in it. Aduanefie reviews it, then sends the
             money by mobile money and records the transfer reference. You cannot pay yourself,

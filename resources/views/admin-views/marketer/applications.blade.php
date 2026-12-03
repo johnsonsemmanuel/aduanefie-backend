@@ -140,6 +140,7 @@
                             <td>
                                 <small>{{ $m->phone ?: '-' }}</small><br>
                                 <small class="text-muted">{{ $m->email }}</small>
+                                @if($m->latestMarketerInvitation)<div class="small">Invitation: {{ $m->latestMarketerInvitation->delivery_status }}{{ $m->latestMarketerInvitation->used_at ? ' · Used' : '' }}</div>@endif
                             </td>
                             <td>
                                 {{ $m->marketer_region ?: 'Unassigned' }}<br>
@@ -156,11 +157,11 @@
                                        title="View Marketer Profile">
                                         <i class="tio-visible-outlined"></i>
                                     </a>
-                                    <form method="post" action="{{ route('admin.marketer-applications.send-login', $m->id) }}" class="mb-0">
+                                    <form method="post" action="{{ route('admin.marketer-applications.resend-invitation', $m->id) }}" class="mb-0">
                                         @csrf
                                         <button type="submit"
                                                 class="btn action-btn btn--primary btn-outline-primary"
-                                                title="Send Login Link (SMS + Email)">
+                                                title="Send secure activation / recovery invitation">
                                             <i class="tio-send"></i>
                                         </button>
                                     </form>

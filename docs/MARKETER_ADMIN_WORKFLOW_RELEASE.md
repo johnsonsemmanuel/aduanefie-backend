@@ -1,0 +1,31 @@
+# Marketer field-workspace repair
+
+Implementation follows MARKETER_ADMIN_WORKFLOW_PLAN.md. Existing catalogue, farmer, commission, payout and application records remain intact.
+
+## Shipped in this batch
+
+- Shared login uses explicit English/French portal translation keys, including Forgot password. Marketer recovery opens its dedicated page; Apply links to the actual programme form. MFA is still required and explained before sign-in.
+- Approval issues a hashed, expiring, single-use password setup link instead of sending a reusable temporary password by SMS. Recovery uses the same flow. Delivery handoff/failure is visible in admin; resend is available. A successful reset retires all outstanding invitations. Resend does not invalidate a link already in transit. Password setup still enters MFA, without creating a password-only authenticated session. Expired/used links explain recovery.
+- Overview, Farmers, Visits, Earnings and Account are shared between desktop and mobile navigation. The duplicate mobile tab row is hidden. KPI cards support a compact layout. Password settings moved to Account and require the current password; password fields are excluded from validation flash data.
+- Farmers has attributed-record search and pagination, an owned detail page, field observations and persistent visit/follow-up history. Overview fetches only five farms. Field verification no longer marks every product verified. Vendor/store creation is transactional. Registration uses active supported catalogues and normalised regions; assigned territory and explicit zone assignment are enforced. A missing territory has a clear disabled-form state.
+- Regional visit requests have their own records and decision history, separate from customer attendance/demand. Server-owned attribution, assigned region, duplicate prevention and repeat-submission handling are enforced. Admin-only review supports additional-information requests, approval, decline, scheduling, completion and cancellation. Scheduling requires a dated, active tour in the same region. Marketers can respond to requests for information; status history is visible in their workspace.
+- Admin programme navigation groups Applications & accounts / Farmer attribution; Field operations; and Marketer earnings. Existing financial routes, guards and historical access remain. The unused standalone marketer login template is removed after its Apply/Recovery actions were moved into the actual shared login.
+- The public application UI accurately lists Ghana only, matching the backend's current region support. The API rejects explicitly unsupported country values. Payout account-name matching remains distinct from contact-possession verification.
+
+## Deployment
+
+Migration `2026_12_03_000001_create_regional_visit_requests.php` adds four independent tables: regional_visit_requests, regional_visit_request_events, farmer_field_checks and marketer_invitations. It does not alter/delete existing operational tables. Railway's existing entrypoint migrates before serving requests. Do not run a production rollback that drops these tables after real requests/history have been recorded; use forward fixes.
+
+New web routes remain behind MarketerAuthenticated or super-admin checks; activation/recovery routes preserve CAPTCHA/throttle, CSRF and MFA boundaries. Activation routes are denied on API/logistics hosts. Existing portal host/session rules are retained; the observed partners-to-admin browser redirect still needs infrastructure verification rather than weakening host restrictions.
+
+The marketplace owner-preview gate is preserved. Whether marketer applications should be open before the marketplace relaunch was raised with the user; no broad public-access flag was changed.
+
+## Validation and limits
+
+Backend: 86 tests / 3265 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
+
+Frontend: application-country change passed the optimized production build and existing 27 regressions.
+
+Mobile visual checks use rendered local fixture data, not an authenticated production marketer account. Overview and Visits were inspected at 390px; real role sign-ins remain user-owned. No real application, visit request, farmer, notification, payout or password was submitted during this work. Live post-deploy login text is checked separately.
+
+Still outside this repair batch: offline draft/sync, provider delivery webhooks, applicant-owned status tracking, a phone-only supplier activation path (farmer email is still required), and formal product/lot certification. These are not represented as implemented. Legacy admin POS/subscription/promotion/rental features were not deleted without evidence of usage and open records; this pass consolidates the marketer/field operations area.

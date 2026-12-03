@@ -306,4 +306,20 @@ class BatchBFarmerAcquisitionAndIsolationTest extends TestCase
         $configuredTax = (float) (DB::table('business_settings')->where('key', 'default_store_tax')->value('value') ?? 0);
         $this->assertSame(12.5, $configuredTax);
     }
+    public function test_assisted_registration_rolls_back_vendor_when_store_creation_fails(): void
+    {
+        Zone::create(['id'=>4,'name'=>'ASHANTI REGION','status'=>1]);
+        Module::create(['id'=>2,'module_name'=>'Bulk','module_type'=>'grocery','status'=>1]);
+        $marketer=Admin::create(['email'=>'rollback@example.test','role_id'=>5,'marketer_region'=>'Ashanti']);
+        Auth::guard('admin')->setUser($marketer);
+        Store::creating(function ($store) { if($store->name==='Rollback fixture') throw new \RuntimeException('fixture insert failure'); });
+        $request=Request::create('/marketer/register-farmer','POST',['farm_name'=>'Rollback fixture','farm_type'=>'commercial','owner_f_name'=>'Test','phone'=>'0244000001','email'=>'farmer@example.test','region'=>'Ashanti','zone_id'=>4,'module_id'=>2,'address'=>'Test community']);
+        try {
+            (new MarketerPortalController(new MarketerCommissionService(),new MarketerAccessService()))->storeRegisterFarmer($request);
+            $this->fail('Expected store failure');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('fixture insert failure',$e->getMessage());
+            $this->assertSame(0,Vendor::where('email','farmer@example.test')->count());
+        }
+    }
 }

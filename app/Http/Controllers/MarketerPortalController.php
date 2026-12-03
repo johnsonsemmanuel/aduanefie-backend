@@ -46,6 +46,7 @@ class MarketerPortalController extends Controller
         $stores = \App\Models\Store::withoutGlobalScope(\App\Scopes\ZoneScope::class)
             ->where('marketer_id', $marketer->id)
             ->orderBy('name')
+            ->limit(5)
             ->get();
 
         $storeIds = $stores->pluck('id')->all();
@@ -108,6 +109,39 @@ class MarketerPortalController extends Controller
         ));
     }
 
+    private function assignedFarmers()
+    {
+        return \App\Models\Store::withoutGlobalScope(\App\Scopes\ZoneScope::class)
+            ->where('marketer_id', Auth::guard('admin')->id());
+    }
+
+    public function farmers(Request $request)
+    {
+        $marketer = Auth::guard('admin')->user();
+        $filters = $request->validate(['search'=>'nullable|string|max:120','status'=>'nullable|in:all,pending,active']);
+        $farms = $this->assignedFarmers()
+            ->when(!empty($filters['search']), fn ($q) => $q->where(function ($q) use ($filters) {
+                $q->where('name','like','%'.$filters['search'].'%')->orWhere('phone','like','%'.$filters['search'].'%');
+            }))
+            ->when(($filters['status'] ?? 'all') !== 'all', fn ($q) => $q->where('status', $filters['status']==='active' ? 1 : 0))
+            ->orderBy('name')->paginate(20)->withQueryString();
+        return view('marketer.farmers',compact('marketer','farms','filters'));
+    }
+
+    public function farmer(int $id)
+    {
+        $marketer = Auth::guard('admin')->user();
+        $farm = $this->assignedFarmers()->findOrFail($id);
+        $checks = \Illuminate\Support\Facades\DB::table('farmer_field_checks')->where('store_id',$farm->id)->orderByDesc('id')->paginate(15);
+        return view('marketer.farmer',compact('marketer','farm','checks'));
+    }
+
+    public function account()
+    {
+        $marketer = Auth::guard('admin')->user();
+        return view('marketer.account',compact('marketer'));
+    }
+
     public function verifyStore(Request $request, int $storeId)
     {
         $marketer = Auth::guard('admin')->user();
@@ -124,8 +158,10 @@ class MarketerPortalController extends Controller
             'cultivation_status' => 'nullable|in:active,farming,harvest_ready',
             'next_harvest_date' => 'nullable|date',
             'notes' => 'nullable|string|max:500',
+            'follow_up_on' => 'nullable|date|after_or_equal:today',
         ]);
 
+        $credited = \Illuminate\Support\Facades\DB::transaction(function () use ($store, $marketer, $data) {
         $storeColumns = \Illuminate\Support\Facades\Schema::getColumnListing('stores');
         if (in_array('marketer_verified', $storeColumns, true)) {
             $store->marketer_verified = true;
@@ -142,18 +178,16 @@ class MarketerPortalController extends Controller
         }
         $store->save();
 
-        if (\Illuminate\Support\Facades\Schema::hasColumn('items', 'marketer_verified')) {
-            \App\Models\Item::where('store_id', $store->id)->update([
-                'marketer_verified' => true,
-                'marketer_verified_at' => now(),
-            ]);
-        }
-
         // Credit the onboarding bounty only if the store already meets the
         // bounty policy (including administrative approval `status === 1`).
         // If the store is still awaiting Admin approval, field verification is
         // recorded and the bounty will be credited once Admin approves the store.
-        $credited = $this->commissions->creditBounty($marketer, $store->fresh());
+        \Illuminate\Support\Facades\DB::table('farmer_field_checks')->insert([
+            'store_id'=>$store->id,'marketer_id'=>$marketer->id,'cultivation_status'=>$data['cultivation_status']??null,
+            'next_harvest_date'=>$data['next_harvest_date']??null,'notes'=>$data['notes']??null,'follow_up_on'=>$data['follow_up_on']??null,'created_at'=>now(),'updated_at'=>now(),
+        ]);
+        return $this->commissions->creditBounty($marketer, $store->fresh());
+        });
         $message = $credited
             ? "Verified active farming status for {$store->name}. Onboarding bounty credited."
             : "Recorded field verification for {$store->name}. Onboarding bounty unlocks upon Admin store approval.";
@@ -223,12 +257,12 @@ class MarketerPortalController extends Controller
     public function regionalTours(Request $request)
     {
         $marketer = Auth::guard('admin')->user();
-        $region = trim((string) $request->query('region', ''));
+        $region = preg_replace('/\s+Region$/i','',trim((string) $request->query('region', '')));
 
         $tourQuery = $this->access->tourQuery($marketer);
         $tours = $tourQuery
             ? $tourQuery->withCount('registrations')
-                ->when($region !== '', fn ($q) => $q->where('region', $region))
+                ->when($region !== '', fn ($q) => $q->whereIn('region', [$region, $region.' Region']))
                 ->orderBy('start_date')
                 ->get()
             : collect();
@@ -236,13 +270,13 @@ class MarketerPortalController extends Controller
         $registrationQuery = $this->access->registrationQuery($marketer);
         $registrations = $registrationQuery
             ? $registrationQuery->with(['tour:id,title,region,start_date'])
-                ->when($region !== '', fn ($q) => $q->where('region', $region))
+                ->when($region !== '', fn ($q) => $q->whereIn('region', [$region, $region.' Region']))
                 ->latest('id')
                 ->paginate(25)
                 ->withQueryString()
             : collect();
 
-        $regions = $this->access->regionsFor($marketer);
+        $regions = array_values(array_unique(array_map(fn($value)=>preg_replace('/\s+Region$/i','',$value),$this->access->regionsFor($marketer))));
 
         return view('marketer.regional-tours', compact('marketer', 'tours', 'registrations', 'regions', 'region'));
     }
@@ -404,14 +438,10 @@ class MarketerPortalController extends Controller
     public function showRegisterFarmer()
     {
         $marketer = Auth::guard('admin')->user();
-        $zones = \App\Models\Zone::where('status', 1)->orderBy('name')->get(['id', 'name']);
-        $modules = \App\Models\Module::where('status', 1)->orderBy('id')->get(['id', 'module_name']);
-        $regions = [
-            'Greater Accra Region', 'Ashanti Region', 'Eastern Region', 'Central Region',
-            'Western Region', 'Western North Region', 'Volta Region', 'Oti Region',
-            'Bono Region', 'Bono East Region', 'Ahafo Region', 'Northern Region',
-            'Savannah Region', 'North East Region', 'Upper East Region', 'Upper West Region',
-        ];
+        $zones = \App\Models\Zone::where('status', 1)->when($marketer->zone_id, fn($q)=>$q->whereKey($marketer->zone_id))->orderBy('name')->get(['id', 'name']);
+        $modules = \App\Models\Module::where('status', 1)->whereIn('id', [1, 2, 4, 5, 6])->orderBy('id')->get(['id', 'module_name']);
+        $assignedRegion = preg_replace('/\s+Region$/i', '', trim((string) $marketer->marketer_region));
+        $regions = in_array($assignedRegion, \App\Models\RegionalTour::GHANA_REGIONS, true) ? [$assignedRegion] : [];
 
         return view('marketer.register-farmer', compact('marketer', 'zones', 'modules', 'regions'));
     }
@@ -420,6 +450,7 @@ class MarketerPortalController extends Controller
     {
         $marketer = Auth::guard('admin')->user();
 
+        $request->merge(['region'=>preg_replace('/\s+Region$/i','',trim((string)$request->input('region')))]);
         $data = $request->validate([
             'farm_name' => 'required|string|max:191',
             'farm_type' => 'required|in:commercial,cooperative,backyard,processor',
@@ -427,14 +458,24 @@ class MarketerPortalController extends Controller
             'owner_l_name' => 'nullable|string|max:100',
             'phone' => 'required|string|max:20|unique:vendors,phone',
             'email' => 'required|email|max:191|unique:vendors,email',
-            'region' => 'required|string|max:100',
+            'region' => 'required|string|in:' . implode(',', \App\Models\RegionalTour::GHANA_REGIONS),
             'district' => 'nullable|string|max:120',
-            'zone_id' => 'required|integer|exists:zones,id',
-            'module_id' => 'required|integer|exists:modules,id',
+            'zone_id' => ['required','integer',\Illuminate\Validation\Rule::exists('zones','id')->where('status',1)],
+            'module_id' => ['required','integer','in:1,2,4,5,6',\Illuminate\Validation\Rule::exists('modules','id')->where('status',1)],
             'address' => 'required|string|max:255',
             'primary_crops' => 'nullable|string|max:255',
         ]);
 
+        $territory = preg_replace('/\s+Region$/i', '', trim((string) $marketer->marketer_region));
+        if ($territory === '' || $territory !== $data['region']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['region'=>'Register farmers in your assigned region. Ask your administrator to arrange a cross-region referral.']);
+        }
+
+        if ($marketer->zone_id && (int)$marketer->zone_id !== (int)$data['zone_id']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['zone_id'=>'Choose your assigned delivery area.']);
+        }
+
+        $store = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $marketer) {
         $tempPass = \Illuminate\Support\Str::password(10, true, true, false, false);
 
         $vendor = new \App\Models\Vendor();
@@ -490,8 +531,11 @@ class MarketerPortalController extends Controller
             $store->assignMarketer((int) $marketer->id);
         }
 
+        return $store;
+        });
+
         return redirect()
-            ->route('marketer.dashboard')
+            ->route('marketer.farmer', $store->id)
             ->with('status', "Registered {$store->name} under your referral code! It is now visible in your dashboard and Admin Remote Marketers queue.");
     }
 }

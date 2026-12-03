@@ -36,7 +36,7 @@ class MarketerApplicationController extends Controller
             ->withQueryString();
 
         $roleId = (int) config('marketer.role_id', 5);
-        $activeMarketers = Admin::where('role_id', $roleId)
+        $activeMarketers = Admin::with('latestMarketerInvitation')->where('role_id', $roleId)
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('f_name', 'like', "%{$search}%")
@@ -81,6 +81,11 @@ class MarketerApplicationController extends Controller
             return back();
         }
 
+        [$app, $admin] = \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+        $app = MarketerApplication::lockForUpdate()->findOrFail($id);
+        if ($app->status !== MarketerApplication::STATUS_PENDING) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['application'=>'Application already processed.']);
+        }
         $parts = preg_split('/\s+/', trim($app->full_name), 2);
         $tempPassword = Str::password(12, true, true, false, false);
         $roleId = (int) config('marketer.role_id', 5);
@@ -109,14 +114,12 @@ class MarketerApplicationController extends Controller
             'created_admin_id' => $admin->id,
         ]);
 
-        try {
-            $code = $admin->marketer_code ?: ('MKT-' . $admin->id);
-            SmsGateway::send(
-                $app->phone,
-                "Welcome to Aduanefie! Your Regional Marketer account is active. Login at https://admin.aduanefie.com/marketer-login with {$app->email} / Temp Pass: {$tempPassword}. Your referral code: {$code}"
-            );
-        } catch (\Throwable $e) {
-            // SMS failure should not roll back approval
+        return [$app, $admin];
+        });
+
+        $delivery = app(\App\Services\MarketerInvitationService::class)->issue($admin);
+        if (!$delivery['sent']) {
+            Toastr::warning('Account approved, but invitation delivery failed. Retry from the marketer record.');
         }
 
         Toastr::success("Approved {$app->full_name} and created marketer account (ID #{$admin->id}).");
@@ -255,6 +258,15 @@ class MarketerApplicationController extends Controller
             'payouts',
             'recentCommissions'
         ));
+    }
+
+    public function resendInvitation(int $id)
+    {
+        abort_unless((int) Auth::guard('admin')->user()?->role_id === 1, 403);
+        $marketer = Admin::where('role_id', (int) config('marketer.role_id', 5))->findOrFail($id);
+        $result = app(\App\Services\MarketerInvitationService::class)->issue($marketer);
+        $result['sent'] ? Toastr::success('Invitation handed to the delivery provider.') : Toastr::warning('Delivery failed. Check provider configuration before retrying.');
+        return back();
     }
 
     public function sendMarketerLogin(int $id)

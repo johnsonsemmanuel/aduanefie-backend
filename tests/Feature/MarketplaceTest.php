@@ -139,7 +139,7 @@ class MarketplaceTest extends TestCase
         // and the absence of the old ones.
         $this->get('/marketer-login')->assertStatus(200)
             ->assertSee('id="loginForm"', false)
-            ->assertSee('Sign in to your marketer panel', false)
+            ->assertSee('Sign in to manage farmers, regional visits and earnings.', false)
             ->assertSee('marketer-forgot-password', false)
             ->assertSee('name="custome_recaptcha"', false)
             ->assertDontSee('marketer-login-form', false);

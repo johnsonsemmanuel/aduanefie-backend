@@ -52,6 +52,8 @@ class MarketerApplicationController extends Controller
         $validator = Validator::make($request->all(), [
             'full_name' => $manual ? 'required|string|max:150' : 'nullable|string|max:150',
             'email' => 'required|email|max:150',
+            'country' => 'sometimes|in:GH',
+            'country_code' => 'sometimes|in:GH',
             'region' => 'required|string|in:' . implode(',', RegionalTour::GHANA_REGIONS),
             'district' => 'nullable|string|max:120',
             'momo_network' => 'nullable|string|max:50',

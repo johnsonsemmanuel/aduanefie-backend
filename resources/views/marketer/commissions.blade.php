@@ -12,7 +12,7 @@
 
 @section('content')
     <div class="card">
-        <h1>Commissions</h1>
+        <p><a href="{{ route('marketer.payouts') }}">Payout history and requests</a></p><h1>Commissions</h1>
         <p class="muted small" style="margin-top:0;">
             Each row is one delivered order. <strong>On hold</strong> means the
             {{ (int) config('marketer.holding_days', 14) }}-day window after delivery has not finished,

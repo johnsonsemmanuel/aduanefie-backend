@@ -93,7 +93,7 @@ class MarketerAuthController extends Controller
             return back()->withInput($request->only('email'));
         }
 
-        $admin = Admin::where('email', $request->email)
+        $admin = Admin::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $request->email))])
             ->where('role_id', config('marketer.role_id', 5))
             ->first();
 
@@ -151,12 +151,12 @@ class MarketerAuthController extends Controller
             ->first();
 
         if ($admin) {
-            self::sendReengagementNotice($admin, 1);
+            app(\App\Services\MarketerInvitationService::class)->issue($admin);
         }
 
         return back()->with(
             'status',
-            'If an active Regional Marketer account matches that email or phone, we have sent a one-click sign-in link via SMS and email.'
+            'If an active Regional Marketer account matches that email or phone, a secure password setup link will be sent to the registered contact details.'
         );
     }
 
@@ -187,6 +187,7 @@ class MarketerAuthController extends Controller
     public function updatePassword(Request $request)
     {
         $request->validate([
+            'current_password' => 'required|string',
             'new_password' => 'required|string|min:8|confirmed',
         ]);
 
@@ -195,6 +196,9 @@ class MarketerAuthController extends Controller
             abort(403);
         }
 
+        if (!Hash::check((string)$request->input('current_password'), $admin->password)) {
+            return back()->withErrors(['current_password'=>'Current password is incorrect.']);
+        }
         $admin->forceFill([
             'password' => Hash::make((string) $request->input('new_password')),
         ])->save();
@@ -250,7 +254,7 @@ class MarketerAuthController extends Controller
                     . "Account Email: {$admin->email}\n"
                     . "Referral Code: {$code}\n"
                     . "Portal URL: https://admin.aduanefie.com/marketer-login\n\n"
-                    . "Once signed in, you can set a new password at the bottom of your dashboard.\n\n"
+                    . "Once signed in, manage your password in Account.\n\n"
                     . "— Aduanefie Partner Operations";
 
                 Mail::raw($body, function ($message) use ($admin) {

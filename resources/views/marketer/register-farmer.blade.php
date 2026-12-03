@@ -15,11 +15,12 @@
     <div class="card">
         <h1>Register a Farmer or Agro-Stakeholder</h1>
         <p class="muted small" style="margin-top:0;">
-            Every farm or cooperative you register here is automatically credited to your referral code
+            Farmer records are attributed to your referral code
             <strong>{{ $marketer->marketer_code ?: ('MKT-GH-' . $marketer->id) }}</strong>
-            and queued in Admin for verification &amp; onboarding bounty.
+            and await admin approval. A field check alone does not activate the account.
         </p>
 
+        @if(empty($regions))<p class="alert error">Your account needs a supported territory assignment before you can add farmers. Contact your administrator.</p>@endif
         <form method="post" action="{{ route('marketer.register-farmer.store') }}">
             @csrf
             <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
@@ -57,7 +58,7 @@
                     <select name="region" id="region" required>
                         <option value="">Select Region</option>
                         @foreach($regions as $r)
-                            <option value="{{ $r }}" {{ (old('region') ?: $marketer->marketer_region) === $r ? 'selected' : '' }}>{{ $r }}</option>
+                            <option value="{{ $r }}" {{ (old('region') ?: preg_replace('/\s+Region$/i','',$marketer->marketer_region ?? '')) === $r ? 'selected' : '' }}>{{ $r }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -66,18 +67,19 @@
                     <input type="text" name="district" id="district" value="{{ old('district') }}" placeholder="e.g. Techiman North">
                 </div>
                 <div class="field" style="margin-bottom:0;">
-                    <label for="zone_id">Marketplace Zone *</label>
+                    <label for="zone_id">Delivery area *</label>
                     <select name="zone_id" id="zone_id" required>
+                        <option value="">Select delivery area</option>
                         @foreach($zones as $z)
                             <option value="{{ $z->id }}" {{ old('zone_id') == $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="field" style="margin-bottom:0;">
-                    <label for="module_id">Marketplace Category *</label>
+                    <label for="module_id">Catalogue *</label>
                     <select name="module_id" id="module_id" required>
                         @foreach($modules as $mod)
-                            <option value="{{ $mod->id }}" {{ old('module_id') == $mod->id ? 'selected' : '' }}>{{ $mod->module_name }}</option>
+                            <option value="{{ $mod->id }}" {{ old('module_id') == $mod->id ? 'selected' : '' }}>{{ [1=>'Nearby Market · Produce',2=>'Bulk · Produce',4=>'Bulk · Farm equipment',5=>'Nearby Market · Farm inputs',6=>'Nearby Market · Agricultural services'][$mod->id] ?? $mod->module_name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -94,7 +96,7 @@
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="submit">Submit Farmer Registration</button>
+                <button type="submit" @disabled(empty($regions))>Submit Farmer Registration</button>
                 <a href="{{ route('marketer.dashboard') }}" class="btn secondary">Cancel</a>
             </div>
         </form>

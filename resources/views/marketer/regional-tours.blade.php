@@ -14,7 +14,7 @@
 @section('content')
     @php($refCode = $marketer->marketer_code ?: ('MKT-' . $marketer->id))
     <div class="card">
-        <h1>Regional Tours &amp; Farmer Field Visits</h1>
+        <h1>Scheduled visits</h1><p><a href="{{ route('marketer.visit-requests') }}">Visit requests and decisions</a></p>
         <p class="muted small" style="margin-top:0;">
             Track upcoming regional tours, check in farmers during field visits, and onboard them directly with your referral code <strong>{{ $refCode }}</strong>.
         </p>

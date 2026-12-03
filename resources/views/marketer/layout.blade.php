@@ -84,7 +84,17 @@
         .empty { color: var(--muted); font-size: 13px; padding: 8px 0; margin: 0; }
         .pager { display: flex; gap: 10px; margin-top: 14px; font-size: 13px; }
         .mobile-bottom-nav { display: none; }
+        .page-header-title { text-transform:none; }
+        .adf-list-row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--line); margin-bottom:12px; }
+        summary { cursor:pointer; font-weight:600; min-height:44px; padding:10px 0; }
+        input[type=date], input[type=number] { width:100%; padding:10px 12px; min-height:44px; border:1px solid var(--line); border-radius:6px; }
+        dd { margin-bottom:12px; overflow-wrap:anywhere; }
+        .grid > * { min-width:0; }
         @media (max-width: 720px) {
+            nav.tabs { display:none; }
+            input,select,textarea { font-size:16px !important; }
+            h1 { font-size:24px; }
+
             .wrap { padding-bottom: 84px; }
             .mobile-bottom-nav {
                 display: grid;
@@ -158,26 +168,7 @@
 
 @hasSection('nav')
     <nav class="mobile-bottom-nav" aria-label="Marketer mobile navigation">
-        <a href="{{ route('marketer.dashboard') }}" class="{{ request()->routeIs('marketer.dashboard') ? 'active' : '' }}">
-            <span class="nav-ico" aria-hidden="true"><i class="tio-home-vs-1-outlined"></i></span>
-            <span>Home</span>
-        </a>
-        <a href="{{ route('marketer.register-farmer') }}" class="{{ request()->routeIs('marketer.register-farmer*') ? 'active' : '' }}">
-            <span class="nav-ico" aria-hidden="true"><i class="tio-add-circle-outlined"></i></span>
-            <span>Register</span>
-        </a>
-        <a href="{{ route('marketer.regional-tours') }}" class="{{ request()->routeIs('marketer.regional-tours*') ? 'active' : '' }}">
-            <span class="nav-ico" aria-hidden="true"><i class="tio-poi-outlined"></i></span>
-            <span>Tours</span>
-        </a>
-        <a href="{{ route('marketer.backyard-farms') }}" class="{{ request()->routeIs('marketer.backyard-farms*') ? 'active' : '' }}">
-            <span class="nav-ico" aria-hidden="true"><i class="tio-shop-outlined"></i></span>
-            <span>Farms</span>
-        </a>
-        <a href="{{ route('marketer.payouts') }}" class="{{ request()->routeIs('marketer.payout*') ? 'active' : '' }}">
-            <span class="nav-ico" aria-hidden="true"><i class="tio-wallet-outlined"></i></span>
-            <span>Payouts</span>
-        </a>
+        @include('marketer._nav', ['active' => request()->routeIs('marketer.dashboard') ? 'dashboard' : (request()->routeIs('marketer.farmer*','marketer.register-farmer*','marketer.backyard-farms*') ? 'farmers' : (request()->routeIs('marketer.regional-tours*','marketer.visit-requests*') ? 'visits' : (request()->routeIs('marketer.commissions*','marketer.payout*') ? 'earnings' : 'account')))])
     </nav>
 @endif
 </body>

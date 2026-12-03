@@ -59,10 +59,11 @@
                     </div>
                     <div class="mb-5">
                         <h1 class="title">
-                            {{ $isAdmin ? translate('Sign in') : ($isMarketer ? translate('Marketer Sign In') : translate('Store sign in')) }}
+                            {{ __($isAdmin ? 'portal.sign_in' : ($isMarketer ? 'portal.marketer_sign_in' : 'portal.store_sign_in')) }}
                         </h1>
                         <div>
-                            {{ $isAdmin ? translate('Access your Aduanefie admin workspace') : ($isMarketer ? translate('Sign in to your marketer panel') : translate('messages.signin_to_your_store_panel')) }}.
+                            {{ __($isAdmin ? 'portal.admin_intro' : ($isMarketer ? 'portal.marketer_intro' : 'portal.store_intro')) }}
+                            @if($isMarketer)<p class="small text-muted mt-2">{{ __('portal.mfa_notice') }}</p>@endif
                         </div>
                     </div>
                 </div>
@@ -145,18 +146,23 @@
                         </div>
                         <div class="form-group" id="forget-password">
                             <div class="custom-control">
-                                <button type="button" data-toggle="modal" class="btn btn-link p-0 text-primary" data-target="#forgetPassModal">
-                                    {{ $isAdmin ? translate('Forgot password') : translate('Forgot password') }}?
-                                </button>
+                                @if($isMarketer)
+                                    <a href="{{ $forgotRoute }}">{{ __('portal.forgot_password') }}</a>
+                                @else
+                                    <button type="button" data-toggle="modal" class="btn btn-link p-0 text-primary" data-target="#forgetPassModal">{{ __('portal.forgot_password') }}</button>
+                                @endif
                             </div>
                         </div>
                     </div>
 
                     <button type="submit" class="btn btn-lg btn-block btn--primary mt-xxl-3">
-                        {{ translate('messages.login') }}
+                        {{ __('portal.sign_in') }}
                     </button>
                 </form>
 
+                @if($isMarketer)
+                    <p class="mt-4 text-center"><a href="https://aduanefie.com/become-a-marketer">{{ __('portal.apply') }}</a></p>
+                @endif
                 @if($isVendor)
                 <div class="mt-4 text-center">
                     @if($role === 'vendor')

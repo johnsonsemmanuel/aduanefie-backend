@@ -4,9 +4,9 @@
 
 @section('content')
     <div class="card" style="max-width:460px;margin:32px auto 0;">
-        <h1>Get a one-click sign-in link</h1>
+        <h1>Recover your account</h1>
         <p class="muted small" style="margin-top:0;">
-            Enter your registered email address or phone number. We will send a sign-in link via SMS and email so you can log right back in.
+            Enter your registered email address or phone number. If your account matches, we will send a single-use password setup link to your registered contact details. Your security check remains required.
         </p>
 
         <form method="post" action="{{ route('marketer.forgot.send') }}">
@@ -19,7 +19,7 @@
             </div>
 
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <button type="submit">Send Sign-In Link</button>
+                <button type="submit">Send recovery link</button>
                 <a href="{{ route('marketer.login') }}" class="btn secondary">Back to sign in</a>
             </div>
         </form>

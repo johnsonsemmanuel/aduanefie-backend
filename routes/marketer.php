@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 | denied by config/portals.php on store, logistics and api hosts, where they
 | must 404 rather than redirect.
 */
+Route::get('marketer-activate/{token}', [\App\Http\Controllers\MarketerInvitationController::class,'show'])->middleware('throttle:30,1')->name('marketer.activate');
+Route::post('marketer-activate/{token}', [\App\Http\Controllers\MarketerInvitationController::class,'activate'])->middleware('throttle:10,1')->name('marketer.activate.submit');
 Route::get('marketer-login', [MarketerAuthController::class, 'showLogin'])->name('marketer.login');
 Route::post('marketer-login', [MarketerAuthController::class, 'login'])
     ->name('marketer.login.submit')
@@ -39,6 +41,12 @@ Route::get('marketer-mfa/recovery-codes', [MarketerMfaController::class, 'recove
 
 Route::middleware(MarketerAuthenticated::class)->prefix('marketer')->group(function () {
     Route::get('/', [MarketerPortalController::class, 'dashboard'])->name('marketer.dashboard');
+    Route::get('visit-requests', [\App\Http\Controllers\RegionalVisitRequestController::class, 'index'])->name('marketer.visit-requests');
+    Route::post('visit-requests', [\App\Http\Controllers\RegionalVisitRequestController::class, 'store'])->middleware('throttle:30,1')->name('marketer.visit-requests.store');
+    Route::post('visit-requests/{id}/respond', [\App\Http\Controllers\RegionalVisitRequestController::class, 'respond'])->name('marketer.visit-requests.respond');
+    Route::get('farmers', [MarketerPortalController::class, 'farmers'])->name('marketer.farmers');
+    Route::get('farmers/{id}', [MarketerPortalController::class, 'farmer'])->name('marketer.farmer');
+    Route::get('account', [MarketerPortalController::class, 'account'])->name('marketer.account');
     Route::get('register-farmer', [MarketerPortalController::class, 'showRegisterFarmer'])->name('marketer.register-farmer');
     Route::post('register-farmer', [MarketerPortalController::class, 'storeRegisterFarmer'])->name('marketer.register-farmer.store');
     Route::post('stores/{storeId}/verify', [MarketerPortalController::class, 'verifyStore'])->name('marketer.stores.verify');
