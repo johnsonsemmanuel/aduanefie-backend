@@ -128,4 +128,13 @@ class MarketerWorkspaceTest extends TestCase {
   $this->assertSame($actor->id,$mfa->pending($request)['id']);
   $this->assertFalse($mfa->isVerifiedFor($actor));
  }
+ public function test_security_code_refresh_replaces_only_the_session_challenge(): void {
+  $request=Request::create('/auth/captcha');$request->setLaravelSession(app('session.store'));
+  $request->session()->put('six_captcha','old-fixture');
+  $response=(new \App\Http\Controllers\AuthCaptchaController())->refresh($request);
+  $this->assertSame(200,$response->getStatusCode());$this->assertStringStartsWith('data:image/',$response->getData(true)['image']);
+  $this->assertNotSame('old-fixture',$request->session()->get('six_captcha'));
+  $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
+  $this->assertArrayNotHasKey('phrase',$response->getData(true));
+ }
 }

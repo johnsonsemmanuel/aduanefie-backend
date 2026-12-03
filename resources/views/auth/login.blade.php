@@ -122,7 +122,7 @@
                             <input type="hidden" name="set_default_captcha" id="set_default_captcha" value="0">
 
                             <div class="form-group mt-3" id="image-captcha-block" style="display:none;">
-                                <label class="input-label">{{ translate('Enter recaptcha value') }}</label>
+                                <label class="input-label" for="custome_recaptcha">{{ __('portal.security_code') }}</label>
                                 <input type="text" name="custome_recaptcha" id="custome_recaptcha"
                                        class="form-control form-control-lg" autocomplete="off">
                                 <img src="{{ $captcha->inline() }}" class="rounded captcha-img mt-2" alt="captcha">

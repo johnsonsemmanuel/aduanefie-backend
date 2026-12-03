@@ -90,3 +90,6 @@ body, input, select, textarea, button, .btn, label, h1, h2, h3, h4, h5, h6 {
     span:not([class*="tio-"]):not([class*="fa-"]):not(.material-icons)) {
     font-family: var(--adf-font) !important;
 }
+
+.auth-wrapper-form a:not(.btn), .auth-wrapper-form .btn-link { color: #67513A !important; }
+.auth-wrapper-form :where(p, a, div, span:not([class*="tio-"])) { font-family: var(--adf-font) !important; }

@@ -22,6 +22,8 @@ use App\Http\Controllers\StripePaymentController;
 */
 
 
+Route::get('/auth/captcha', [\App\Http\Controllers\AuthCaptchaController::class, 'refresh'])->middleware('throttle:30,1')->name('auth.captcha');
+
 Route::post('/subscribeToTopic', [FirebaseController::class, 'subscribeToTopic']);
 Route::get('/', 'HomeController@index')->name('home');
 Route::get('lang/{locale}', 'HomeController@lang')->name('lang');

@@ -139,6 +139,7 @@ return [
             'entry' => null,
             'session_cookie' => 'adf_api_session',
             'deny' => [
+                'auth/captcha',
                 'admin',
                 'admin/*',
                 'admin-login',

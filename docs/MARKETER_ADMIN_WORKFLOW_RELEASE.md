@@ -22,10 +22,12 @@ The marketplace owner-preview gate is preserved. Whether marketer applications s
 
 ## Validation and limits
 
-Backend: 86 tests / 3265 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
+Backend: 87 tests / 3272 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
 
 Frontend: application-country change passed the optimized production build and existing 27 regressions.
 
 Mobile visual checks use rendered local fixture data, not an authenticated production marketer account. Overview and Visits were inspected at 390px; real role sign-ins remain user-owned. No real application, visit request, farmer, notification, payout or password was submitted during this work. Live post-deploy login text is checked separately.
 
 Still outside this repair batch: offline draft/sync, provider delivery webhooks, applicant-owned status tracking, a phone-only supplier activation path (farmer email is still required), and formal product/lot certification. These are not represented as implemented. Legacy admin POS/subscription/promotion/rental features were not deleted without evidence of usage and open records; this pass consolidates the marketer/field operations area.
+
+Final login pass also replaces the unbound CAPTCHA refresh icon with a labelled security-code field and a throttled, no-store challenge refresh endpoint. Refresh preserves the email/password fields and never returns the code as plaintext. Partner text links use DM Sans; login links use the shared brown rather than the legacy teal. Shared stylesheet version is 8.
