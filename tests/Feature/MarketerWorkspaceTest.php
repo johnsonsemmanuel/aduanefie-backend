@@ -144,4 +144,9 @@ class MarketerWorkspaceTest extends TestCase {
   $this->assertStringNotContainsString('reload-captcha',$html);
   $this->assertStringContainsString('aduanefie-design-system.css',$html);
  }
+ public function test_non_admin_review_is_rejected_before_validating_any_request_data(): void {
+  Auth::guard('admin')->setUser($this->actor());
+  try {(new RegionalVisitRequestController())->adminUpdate(Request::create('/','POST',[]),999,new RegionalVisitRequestService());$this->fail('Non-admin reached validation');}
+  catch(HttpException $e){$this->assertSame(403,$e->getStatusCode());}
+ }
 }

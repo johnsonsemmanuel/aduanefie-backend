@@ -36,6 +36,7 @@ class RegionalVisitRequestController extends Controller {
   return view('admin-views.regional-tours.requests',compact('requests','tours','status'));
  }
  public function adminUpdate(Request $request,int $id,RegionalVisitRequestService $service) {
+  abort_unless((int)Auth::guard('admin')->user()?->role_id===1,403);
   $data=$request->validate(['status'=>['required',Rule::in(array_keys(RegionalVisitRequest::TRANSITIONS))],'decision_note'=>'nullable|string|max:1500','tour_id'=>'nullable|integer|exists:regional_tours,id']);
   $service->transition(Auth::guard('admin')->user(),$id,$data);
   return back()->with('status','Visit request updated.');
