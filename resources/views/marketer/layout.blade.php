@@ -123,7 +123,7 @@
     </style>
     @include('shared.design-system')
 </head>
-<body>
+<body class="adf-partner-portal">
 @hasSection('topbar')
     <header class="topbar">
         <div class="wrap">

@@ -1,11 +1,13 @@
 /* Shared foundation for operations, suppliers, marketers and logistics. */
 :root {
-    --adf-brand: #2E6545;
-    --adf-ink: #253D30;
-    --adf-muted: #58665D;
-    --adf-line: #DCE4DD;
-    --adf-surface: #F7F9F7;
-    --primary-clr: var(--adf-brand);
+    --adf-brand: #8B9F69;
+    --adf-ink: #2B1F16;
+    --adf-muted: #75644E;
+    --adf-line: #E5DFD4;
+    --adf-surface: #FAF8F5;
+    --primary-clr: #67513A;
+    --adf-brand-ink: #2B1F16;
+    --brand-ink: var(--adf-brand-ink);
     --ink: var(--adf-ink);
     --brand: var(--adf-brand);
     --muted: var(--adf-muted);
@@ -32,9 +34,26 @@ nav.tabs a, .mobile-bottom-nav a { min-height: 44px; }
 .auth-wrapper-form .btn--primary {
     background: var(--adf-brand) !important;
     border-color: var(--adf-brand) !important;
-    color: #fff;
+    color: var(--adf-brand-ink) !important;
 }
-.auth-wrapper-form .btn--primary:hover { background: #204A32 !important; }
+/* Primary actions share the customer palette and normal-text contrast. */
+.btn--primary, .btn-primary,
+.adf-partner-portal .btn:not(.secondary):not(.btn--secondary):not(.danger):not(.btn-danger),
+.adf-partner-portal button:not(.link):not(.secondary):not(.danger):not(.btn-danger) {
+    background: var(--adf-brand);
+    border-color: var(--adf-brand);
+    color: var(--adf-brand-ink) !important;
+}
+.btn--primary:hover, .btn-primary:hover, .auth-wrapper-form .btn--primary:hover {
+    background: #4F3E2C !important;
+    color: #fff !important;
+}
+.btn-outline-primary { color: #67513A; border-color: var(--adf-brand); }
+.btn-outline-primary:hover { background: #4F3E2C; color: #fff !important; }
+nav.tabs a.active { color: var(--adf-brand-ink); }
+.adf-partner-portal a:not(.btn):not(.active) { color: #67513A; }
+.adf-partner-portal header.topbar a { color: inherit; }
+
 .adf-mobile-brand { display: none; }
 @media (max-width: 991.98px) {
     .adf-mobile-brand {

@@ -307,6 +307,7 @@ class ForYouItemsTest extends TestCase
         $body2 = $res2->getData(true);
         $this->assertSame(3, $body2['total_size']);
         $this->assertCount(1, $body2['items']);
+        $this->assertSame('Popular produce', $body2['items'][0]['recommendation_reason']);
     }
 
     public function test_for_you_returns_empty_list_for_zone_with_no_active_items(): void

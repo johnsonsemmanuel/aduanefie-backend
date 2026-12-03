@@ -3,7 +3,7 @@
         $portalLogo = \App\Models\BusinessSetting::where('key', 'logo')->first();
         $portalLogoUrl = $portalLogo ? \App\CentralLogics\Helpers::get_full_url('business', $portalLogo->value, $portalLogo->storage[0]?->value ?? 'public', 'logo') : null;
     @endphp
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;color:var(--brand,#2E6545);font-weight:700;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;color:var(--brand,#67513A);font-weight:700;">
         @if($portalLogoUrl)
             <img src="{{ $portalLogoUrl }}" alt="" style="height:36px;max-width:150px;object-fit:contain;" onerror="this.style.display='none'">
         @endif

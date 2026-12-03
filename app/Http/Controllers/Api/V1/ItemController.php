@@ -922,7 +922,7 @@ class ItemController extends Controller
 
         $scored = $candidates->map(function ($item) use ($boughtItemIds, $interestCatIds, $affinityCatIds, $affinityStoreIds, $recentIds) {
             $score = 0.0;
-            $reason = 'Popular near you';
+            $reason = 'Popular produce';
             $catId = (int) ($item->category_id ?? 0);
 
             if ($boughtItemIds->contains((int) $item->id)) {
@@ -931,19 +931,19 @@ class ItemController extends Controller
             }
             if ($interestCatIds->contains($catId)) {
                 $score += 30;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'Matches your interests';
                 }
             }
             if ($affinityCatIds->contains($catId)) {
                 $score += 24;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'Based on your activity';
                 }
             }
             if ($affinityStoreIds->contains((int) $item->store_id)) {
                 $score += 12;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'From farms you like';
                 }
             }
@@ -952,19 +952,19 @@ class ItemController extends Controller
             }
             if (!empty($item->is_farming_product) || !empty($item->pre_order_available)) {
                 $score += 9;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'Live Farm · Fresh harvest';
                 }
             }
             if (!empty($item->group_buy_enabled)) {
                 $score += 8;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'Group Buy savings';
                 }
             }
             if ((float) ($item->discount ?? 0) > 0) {
                 $score += 6;
-                if ($reason === 'Popular near you') {
+                if ($reason === 'Popular produce') {
                     $reason = 'Great deal';
                 }
             }
@@ -985,7 +985,7 @@ class ItemController extends Controller
         $formatted = Helpers::product_data_formatting($pageItems, true, false, app()->getLocale());
         foreach ($formatted as &$row) {
             $id = is_array($row) ? ($row['id'] ?? null) : ($row->id ?? null);
-            $reasonText = $id && $reasons->has($id) ? $reasons->get($id) : 'Popular near you';
+            $reasonText = $id && $reasons->has($id) ? $reasons->get($id) : 'Popular produce';
             if (is_array($row)) {
                 $row['recommendation_reason'] = $reasonText;
             } elseif (is_object($row)) {
