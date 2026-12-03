@@ -1,5 +1,6 @@
 /* Shared foundation for operations, suppliers, marketers and logistics. */
 :root {
+    --adf-font: "DM Sans", "Open Sans", system-ui, sans-serif;
     --adf-brand: #8B9F69;
     --adf-ink: #2B1F16;
     --adf-muted: #75644E;
@@ -14,7 +15,7 @@
     --line: var(--adf-line);
     --bg: var(--adf-surface);
 }
-body { background-color: var(--adf-surface); font-family: "DM Sans", "Open Sans", system-ui, sans-serif; }
+body { background-color: var(--adf-surface); font-family: var(--adf-font); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid var(--adf-brand);
@@ -75,3 +76,10 @@ nav.tabs a.active { color: var(--adf-brand-ink); }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 }
+
+/* Bootstrap's controls declare their own font, so inherit the shared face explicitly. */
+body, input, select, textarea, button, .btn, label, h1, h2, h3, h4, h5, h6 {
+    font-family: var(--adf-font) !important;
+}
+.auth-wrapper-form .auth-header .title + div { color: var(--adf-muted); }
+.auth-wrapper-form input::placeholder { color: var(--adf-muted); opacity: 1; }

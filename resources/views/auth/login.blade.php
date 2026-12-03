@@ -30,7 +30,6 @@
     <link rel="shortcut icon" href="{{ $store_logo_url }}">
     <link rel="icon" type="image/png" href="{{ $store_logo_url }}">
 
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('public/assets/admin') }}/css/vendor.min.css">
     <link rel="stylesheet" href="{{ asset('public/assets/admin') }}/vendor/icon-set/style.css">
     <link rel="stylesheet" href="{{ asset('public/assets/admin/css/bootstrap.min.css') }}">
@@ -48,7 +47,7 @@
             <img class="auth-left-logo onerror-image" data-onerror-image="{{ asset('/public/assets/admin/img/favicon.png') }}"
                  src="{{ $brand_logo_url }}" alt="Aduanefie">
             <div class="auth-left-cont">
-                <h2 class="title">...building <span class="d-block">Africa's biggest</span> <strong class="aduanefie-auth-accent">marketplace.</strong></h2>
+                <h2 class="title">Connecting <span class="d-block">Africa's farms</span> <strong class="aduanefie-auth-accent">and markets.</strong></h2>
             </div>
         </div>
         <div class="auth-wrapper-right">
@@ -60,10 +59,10 @@
                     </div>
                     <div class="mb-5">
                         <h1 class="title">
-                            {{ $isAdmin ? translate('messages.signin') : ($isMarketer ? translate('Marketer Sign In') : translate('messages.store_signin')) }}
+                            {{ $isAdmin ? translate('Sign in') : ($isMarketer ? translate('Marketer Sign In') : translate('Store sign in')) }}
                         </h1>
                         <div>
-                            {{ $isAdmin ? translate('messages.welcome_back_login_to_your_panel') : ($isMarketer ? translate('Sign in to your marketer panel') : translate('messages.signin_to_your_store_panel')) }}.
+                            {{ $isAdmin ? translate('Access your Aduanefie admin workspace') : ($isMarketer ? translate('Sign in to your marketer panel') : translate('messages.signin_to_your_store_panel')) }}.
                         </div>
                     </div>
                 </div>
@@ -147,7 +146,7 @@
                         <div class="form-group" id="forget-password">
                             <div class="custom-control">
                                 <button type="button" data-toggle="modal" class="btn btn-link p-0 text-primary" data-target="#forgetPassModal">
-                                    {{ $isAdmin ? translate('Forget Password') : translate('messages.Forget Password') }}?
+                                    {{ $isAdmin ? translate('Forgot password') : translate('Forgot password') }}?
                                 </button>
                             </div>
                         </div>
