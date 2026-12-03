@@ -83,3 +83,10 @@ body, input, select, textarea, button, .btn, label, h1, h2, h3, h4, h5, h6 {
 }
 .auth-wrapper-form .auth-header .title + div { color: var(--adf-muted); }
 .auth-wrapper-form input::placeholder { color: var(--adf-muted); opacity: 1; }
+
+/* The legacy theme assigns Inter to *, so body inheritance is insufficient.
+   Preserve icon-font elements while sharing the actual portal text face. */
+.adf-partner-portal :where(p, a, div, nav, summary, small, dl, dt, dd, li, td, th, legend,
+    span:not([class*="tio-"]):not([class*="fa-"]):not(.material-icons)) {
+    font-family: var(--adf-font) !important;
+}
