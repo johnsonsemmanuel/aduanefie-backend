@@ -17,8 +17,7 @@
     <link rel="shortcut icon" href="{{ $store_logo_url }}">
     <link rel="icon" type="image/png" href="{{ $store_logo_url }}">
 
-    <!-- Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+
     <!-- CSS Implementing Plugins -->
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/vendor.min.css">
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/vendor/icon-set/style.css">
@@ -27,6 +26,7 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/theme.minc619.css?v=1.0')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css?v=2.2')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
+    @include('shared.design-system')
 </head>
 
 <body>
@@ -89,7 +89,7 @@
                             </label>
                             <div class="input-group input-group-merge">
                                 <input type="password" class="js-toggle-password form-control form-control-lg"
-                                        name="confirm_password" id="signupSrPassword" placeholder="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}"
+                                        name="confirm_password" id="confirmPassword" placeholder="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}"
                                         aria-label="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}" required
                                         data-msg="{{translate('messages.invalid_password_warning')}}"
                                         data-hs-toggle-password-options='{
@@ -181,22 +181,6 @@
 
 <script>
     "use strict";
-        function reloadCaptcha() {
-            $.ajax({
-                url: "{{ route('reload-captcha') }}",
-                type: "GET",
-                dataType: 'json',
-                beforeSend: function () {
-                    $('#loading').show()
-                },
-                success: function(data) {
-                    $('#reload-captcha').html(data.view);
-                },
-                complete: function () {
-                    $('#loading').hide()
-                }
-            });
-        }
         $(document).ready(function() {
             $('.onerror-image').on('error', function() {
                 let img = $(this).data('onerror-image')

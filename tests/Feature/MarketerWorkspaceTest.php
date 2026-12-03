@@ -137,4 +137,11 @@ class MarketerWorkspaceTest extends TestCase {
   $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
   $this->assertArrayNotHasKey('phrase',$response->getData(true));
  }
+ public function test_admin_password_reset_form_renders_without_a_dead_captcha_route(): void {
+  view()->share('errors',new \Illuminate\Support\ViewErrorBag());
+  $html=view('auth.reset-password',['token'=>'fixture-only','site_direction'=>'ltr','locale'=>'en'])->render();
+  $this->assertStringContainsString('reset-password-submit',$html);
+  $this->assertStringNotContainsString('reload-captcha',$html);
+  $this->assertStringContainsString('aduanefie-design-system.css',$html);
+ }
 }
