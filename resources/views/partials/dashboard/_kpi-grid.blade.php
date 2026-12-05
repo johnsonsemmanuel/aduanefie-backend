@@ -20,6 +20,9 @@
                             {{ $item['meta'] }}
                         </div>
                     @endif
+                    @if(!empty($item['href']))
+                        <a class="small d-inline-block mt-2" href="{{ $item['href'] }}">{{ $item['link_label'] ?? 'View details' }} <span aria-hidden="true">→</span></a>
+                    @endif
                 </div>
             </div>
         </div>

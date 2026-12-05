@@ -32,59 +32,11 @@ class MarketerPortalController extends Controller
         $marketer = Auth::guard('admin')->user();
         $summary = $this->commissions->summaryFor($marketer);
 
-        $recent = MarketerCommission::forMarketer($marketer->id)
-            ->with(['store', 'order'])
-            ->latest('id')
-            ->limit(10)
-            ->get();
-
-        $payouts = MarketerPayout::forMarketer($marketer->id)
-            ->latest('id')
-            ->limit(5)
-            ->get();
-
         $stores = \App\Models\Store::withoutGlobalScope(\App\Scopes\ZoneScope::class)
             ->where('marketer_id', $marketer->id)
             ->orderBy('name')
             ->limit(5)
             ->get();
-
-        $storeIds = $stores->pluck('id')->all();
-        $orderStats = ! empty($storeIds)
-            ? \App\Models\Order::withoutGlobalScope(\App\Scopes\ZoneScope::class)
-                ->select(
-                    'store_id',
-                    \Illuminate\Support\Facades\DB::raw('COUNT(*) as delivered_orders_count'),
-                    \Illuminate\Support\Facades\DB::raw('COALESCE(SUM(order_amount), 0) as total_sales')
-                )
-                ->whereIn('store_id', $storeIds)
-                ->where('order_status', 'delivered')
-                ->groupBy('store_id')
-                ->get()
-                ->keyBy('store_id')
-            : collect();
-
-        $commissionStats = ! empty($storeIds)
-            ? MarketerCommission::select(
-                    'store_id',
-                    \Illuminate\Support\Facades\DB::raw('COALESCE(SUM(amount), 0) as commission_earned')
-                )
-                ->where('marketer_id', $marketer->id)
-                ->whereIn('store_id', $storeIds)
-                ->whereNotIn('status', [MarketerCommission::STATUS_VOID])
-                ->groupBy('store_id')
-                ->get()
-                ->keyBy('store_id')
-            : collect();
-
-        $stores = $stores->map(function ($store) use ($orderStats, $commissionStats) {
-            $os = $orderStats->get($store->id);
-            $cs = $commissionStats->get($store->id);
-            $store->delivered_orders_count = (int) ($os->delivered_orders_count ?? 0);
-            $store->total_sales = round((float) ($os->total_sales ?? 0), 2);
-            $store->commission_earned = round((float) ($cs->commission_earned ?? 0), 2);
-            return $store;
-        });
 
         // Badges must count this marketer's work, not the whole platform's.
         // They use the same scoped builders as the queue screens below.
@@ -101,8 +53,6 @@ class MarketerPortalController extends Controller
         return view('marketer.dashboard', compact(
             'marketer',
             'summary',
-            'recent',
-            'payouts',
             'stores',
             'pendingBackyardCount',
             'upcomingToursCount'

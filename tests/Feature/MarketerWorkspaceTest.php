@@ -125,7 +125,7 @@ class MarketerWorkspaceTest extends TestCase {
   foreach($views as $name=>$view) {
    $path=['farmers'=>'/marketer/farmers','farmer'=>'/marketer/farmers/1','account'=>'/marketer/account','visits'=>'/marketer/visit-requests?new=1','overview'=>'/marketer'][$name];
    $request=Request::create($path);$route=app('router')->getRoutes()->match($request);$request->setRouteResolver(fn()=>$route);app()->instance('request',$request);
-   $html=$view->render();$this->assertStringContainsString('Marketer mobile navigation',$html);
+   $html=$view->render();$this->assertStringContainsString('Marketer sidebar',$html);$this->assertStringContainsString('id="workspace-menu"',$html);$this->assertStringNotContainsString('mobile-bottom-nav',$html);
    $this->assertStringContainsString('Farmers',$html);$this->assertStringContainsString('Visits',$html);$this->assertStringContainsString('Account',$html);
    if ($directory=getenv('ADUANEFIE_SCREENSHOT_DIR')) { if(!is_dir($directory))mkdir($directory,0700,true);file_put_contents($directory.'/'.$name.'.html',str_replace(['https://localhost','http://localhost'],['http://127.0.0.1:3012','http://127.0.0.1:3012'],$html)); }
   }

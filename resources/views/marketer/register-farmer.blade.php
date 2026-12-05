@@ -1,6 +1,6 @@
 @extends('marketer.layout')
 
-@section('title', 'Register Farmer / Stakeholder')
+@section('title', 'Add farmer')
 
 @section('topbar')
     {{ $marketer->f_name }} {{ $marketer->l_name }}<br>
@@ -13,7 +13,7 @@
 
 @section('content')
     <div class="card">
-        <h1>Register a Farmer or Agro-Stakeholder</h1>
+        <h1>Add farmer or business</h1>
         <p class="muted small" style="margin-top:0;">
             Farmer records are attributed to your referral code
             <strong>{{ $marketer->marketer_code ?: ('MKT-GH-' . $marketer->id) }}</strong>
@@ -96,8 +96,8 @@
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="submit" @disabled(empty($regions))>Submit Farmer Registration</button>
-                <a href="{{ route('marketer.dashboard') }}" class="btn secondary">Cancel</a>
+                <button type="submit" @disabled(empty($regions))>Submit for approval</button>
+                <a href="{{ route('marketer.farmers') }}" class="btn secondary">Cancel</a>
             </div>
         </form>
     </div>

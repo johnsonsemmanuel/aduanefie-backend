@@ -30,18 +30,6 @@
             color: #1E2022;
         }
         .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; }
-        header.topbar { background: var(--ink); color: #fff; padding: 12px 0; margin-bottom: 18px; }
-        header.topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 0; }
-        .brand { font-weight: 700; font-size: 16px; }
-        .brand small { display: block; font-weight: 400; opacity: .75; font-size: 12px; }
-        .who { font-size: 13px; text-align: right; opacity: .9; }
-        nav.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
-        nav.tabs a {
-            text-decoration: none; padding: 8px 14px; border-radius: 6px;
-            border: 1px solid var(--line); background: #fff; color: #1E2022; font-size: 13px; font-weight: 600;
-            height: 38px; display: inline-flex; align-items: center;
-        }
-        nav.tabs a.active { background: var(--brand); border-color: var(--brand); color: #fff; }
         .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 3px 6px rgba(140, 152, 164, 0.05); }
         h1 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
         h2 { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
@@ -83,7 +71,6 @@
         .captcha-row img { height: 44px; width: auto; display: block; }
         .empty { color: var(--muted); font-size: 13px; padding: 8px 0; margin: 0; }
         .pager { display: flex; gap: 10px; margin-top: 14px; font-size: 13px; }
-        .mobile-bottom-nav { display: none; }
         .page-header-title { text-transform:none; }
         .adf-list-row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--line); margin-bottom:12px; }
         summary { cursor:pointer; font-weight:600; min-height:44px; padding:10px 0; }
@@ -91,85 +78,47 @@
         dd { margin-bottom:12px; overflow-wrap:anywhere; }
         .grid > * { min-width:0; }
         @media (max-width: 720px) {
-            nav.tabs { display:none; }
             input,select,textarea { font-size:16px !important; }
             h1 { font-size:24px; }
-
-            .wrap { padding-bottom: 84px; }
-            .mobile-bottom-nav {
-                display: grid;
-                grid-template-columns: repeat(5, 1fr);
-                position: fixed;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                z-index: 90;
-                background: #fff;
-                border-top: 1px solid var(--line);
-                box-shadow: 0 -4px 14px rgba(0,0,0,0.06);
-                padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-            }
-            .mobile-bottom-nav a {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 2px;
-                text-decoration: none;
-                color: #1E2022;
-                font-size: 11px;
-                font-weight: 600;
-                padding: 4px 2px;
-                border-radius: 6px;
-                opacity: 0.75;
-            }
-            .mobile-bottom-nav a.active {
-                color: var(--brand);
-                background: rgba(103, 81, 58, 0.08);
-                opacity: 1;
-            }
-            .mobile-bottom-nav .nav-ico { font-size: 15px; line-height: 1; }
         }
     </style>
     @include('shared.design-system')
+    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/aduanefie-dashboard-shell.css?v=1') }}">
 </head>
-<body class="adf-partner-portal">
-@hasSection('topbar')
-    <header class="topbar">
-        <div class="wrap">
-            <div class="brand">Aduanefie<small>Marketer Portal</small></div>
-            <div class="who">@yield('topbar')</div>
-        </div>
-    </header>
+<body class="adf-partner-portal @hasSection('nav') adf-dashboard @endif">
+@hasSection('nav')
+    <a class="adf-skip-link" href="#workspace-content">Skip to content</a>
+    <aside class="adf-dashboard-sidebar" aria-label="Marketer sidebar">
+        @include('partials.dashboard._workspace-sidebar', ['navigation' => $__env->yieldContent('nav')])
+    </aside>
+    <dialog id="workspace-menu" class="adf-dashboard-drawer" aria-label="Marketer navigation">
+        <button type="button" class="secondary adf-drawer-close" data-workspace-close aria-label="Close navigation">Close <span aria-hidden="true">×</span></button>
+        @include('partials.dashboard._workspace-sidebar', ['navigation' => $__env->yieldContent('nav')])
+    </dialog>
+    <div class="adf-dashboard-main">
+        <header class="adf-dashboard-header">
+            <button type="button" class="secondary adf-menu-toggle" data-workspace-menu aria-controls="workspace-menu" aria-expanded="false"><i class="tio-menu-hamburger" aria-hidden="true"></i> Menu</button>
+            <div class="adf-header-context"><span class="small muted">Marketer workspace</span><strong>@yield('title', 'Overview')</strong></div>
+            <a class="adf-account-link" href="{{ route('marketer.account') }}" aria-label="Account settings"><span class="adf-avatar" aria-hidden="true">{{ mb_substr($marketer->f_name ?? 'M',0,1) }}</span><span>{{ $marketer->f_name ?? 'Account' }}</span></a>
+        </header>
+        <main id="workspace-content" class="adf-dashboard-content" tabindex="-1">
+@else
+    <main class="wrap adf-auth-content">
 @endif
-
-<div class="wrap">
-    @hasSection('nav')
-        <nav class="tabs">@yield('nav')</nav>
-    @endif
-
     @if ($errors->any())
-        <div class="alert error">
+        <div class="alert error" role="alert">
             <strong>Please check the following:</strong>
             <ul style="margin:6px 0 0 18px;padding:0;">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
+                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
             </ul>
         </div>
     @endif
-
-    @if (session('status'))
-        <div class="alert ok">{{ session('status') }}</div>
-    @endif
-
+    @if (session('status'))<div class="alert ok" role="status">{{ session('status') }}</div>@endif
     @yield('content')
-</div>
-
+    </main>
 @hasSection('nav')
-    <nav class="mobile-bottom-nav" aria-label="Marketer mobile navigation">
-        @include('marketer._nav', ['active' => request()->routeIs('marketer.dashboard') ? 'dashboard' : (request()->routeIs('marketer.farmer*','marketer.register-farmer*','marketer.backyard-farms*') ? 'farmers' : (request()->routeIs('marketer.regional-tours*','marketer.visit-requests*') ? 'visits' : (request()->routeIs('marketer.commissions*','marketer.payout*') ? 'earnings' : 'account')))])
-    </nav>
+    </div>
+    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=1') }}" defer></script>
 @endif
 </body>
 </html>
