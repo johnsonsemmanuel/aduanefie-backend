@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\CentralLogics\SMS_module;
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\MarketerAuditLog;
@@ -44,21 +43,16 @@ class MarketerController extends Controller
     {
         $this->authorizeSuperAdmin();
 
-        $selectedRegion = trim((string) $request->query('region', ''));
+        $selectedRegion = \App\Support\MarketerRegions::normalize($request->query('region', ''));
+        $request->merge(['region'=>$selectedRegion]);
+        $request->validate(['region'=>['nullable', \Illuminate\Validation\Rule::in(\App\Support\MarketerRegions::options())]]);
         $search = trim((string) $request->query('search', ''));
         $roleId = (int) config('marketer.role_id', 5);
 
-        $regions = Schema::hasColumn('admins', 'marketer_region')
-            ? Admin::where('role_id', $roleId)
-                ->whereNotNull('marketer_region')
-                ->where('marketer_region', '!=', '')
-                ->distinct()
-                ->orderBy('marketer_region')
-                ->pluck('marketer_region')
-            : collect();
+        $regions = collect(\App\Support\MarketerRegions::options());
 
         $marketers = Admin::where('role_id', $roleId)
-            ->when($selectedRegion !== '' && Schema::hasColumn('admins', 'marketer_region'), fn ($q) => $q->where('marketer_region', $selectedRegion))
+            ->when($selectedRegion !== '' && Schema::hasColumn('admins', 'marketer_region'), fn ($q) => $q->whereIn('marketer_region', \App\Support\MarketerRegions::variants($selectedRegion)))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($inner) use ($search) {
                     $inner->where('f_name', 'like', "%{$search}%")
@@ -526,28 +520,30 @@ class MarketerController extends Controller
         $this->authorizeSuperAdmin();
         $this->ensureMarketerRoleExists();
 
+        $request->merge(['marketer_region'=>\App\Support\MarketerRegions::normalize($request->input('marketer_region'))]);
         $data = $request->validate([
             'f_name' => 'required|string|max:100',
             'l_name' => 'nullable|string|max:100',
             'email' => 'required|email|max:150',
             'phone' => 'required|string|max:32',
-            'marketer_region' => 'nullable|string|max:100',
+            'marketer_region' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\MarketerRegions::options())],
             'marketer_code' => 'nullable|string|max:32',
             'marketer_commission_rate' => 'nullable|numeric|min:0|max:100',
             'onboarding_bounty_ghs' => 'nullable|numeric|min:0|max:10000',
-            'password' => 'nullable|string|min:6|max:100',
         ]);
 
-        $plainPassword = !empty($data['password']) ? $data['password'] : 'Aduanefie@2026';
         $roleId = (int) config('marketer.role_id', 5);
 
-        $marketer = Admin::where('email', $data['email'])->first() ?? new Admin();
+        $marketer = Admin::whereRaw('LOWER(email) = ?', [strtolower(trim($data['email']))])->first() ?? new Admin();
+        if ($marketer->exists && !$marketer->isMarketer()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['email'=>'This email belongs to another staff role. Use a separate marketer account.']);
+        }
         $marketer->f_name = $data['f_name'];
         $marketer->l_name = $data['l_name'] ?? '';
         $marketer->email = $data['email'];
         $marketer->phone = $data['phone'];
         $marketer->role_id = $roleId;
-        $marketer->password = Hash::make($plainPassword);
+        if (!$marketer->exists) $marketer->password = Hash::make(Str::random(64));
         if (Schema::hasColumn('admins', 'marketer_region') && !empty($data['marketer_region'])) {
             $marketer->marketer_region = $data['marketer_region'];
         }
@@ -568,10 +564,10 @@ class MarketerController extends Controller
         }
 
         if ($request->boolean('send_notification', true)) {
-            $this->dispatchMarketerCredentials($marketer, $plainPassword);
+            $this->dispatchMarketerSetupLink($marketer);
         }
 
-        Toastr::success("Remote marketer {$marketer->f_name} saved" . ($request->boolean('send_notification', true) ? ' and notified via Email/SMS.' : '.'));
+        Toastr::success("Remote marketer {$marketer->f_name} saved" . ($request->boolean('send_notification', true) ? ' and a secure setup link was requested.' : '.'));
         return back();
     }
 
@@ -616,14 +612,14 @@ class MarketerController extends Controller
                 continue;
             }
 
-            $plainPassword = 'Aduanefie#' . random_int(1000, 9999);
-            $marketer = Admin::where('email', $email)->first() ?? new Admin();
+            $marketer = Admin::whereRaw('LOWER(email) = ?', [strtolower($email)])->first() ?? new Admin();
+            if ($marketer->exists && !$marketer->isMarketer()) continue;
             $marketer->f_name = $fName;
             $marketer->l_name = $lName;
             $marketer->email = $email;
             $marketer->phone = $phone ?: ($marketer->phone ?? '');
             $marketer->role_id = $roleId;
-            $marketer->password = Hash::make($plainPassword);
+            if (!$marketer->exists) $marketer->password = Hash::make(Str::random(64));
             if ($rateInput !== null) {
                 $marketer->marketer_commission_rate = $rateInput;
             }
@@ -638,7 +634,7 @@ class MarketerController extends Controller
             }
 
             if ($sendNotify) {
-                $this->dispatchMarketerCredentials($marketer, $plainPassword);
+                $this->dispatchMarketerSetupLink($marketer);
             }
             $imported++;
         }
@@ -648,7 +644,7 @@ class MarketerController extends Controller
             return back();
         }
 
-        Toastr::success("Imported {$imported} remote marketer(s)" . ($sendNotify ? ' and dispatched Email/SMS notifications.' : '.'));
+        Toastr::success("Imported {$imported} remote marketer(s)" . ($sendNotify ? ' and requested secure setup links.' : '.'));
         return back();
     }
 
@@ -660,21 +656,14 @@ class MarketerController extends Controller
             ->where('role_id', config('marketer.role_id', 5))
             ->firstOrFail();
 
-        $plainPassword = null;
-        if ($request->boolean('reset_password', false)) {
-            $plainPassword = 'Aduanefie#' . random_int(1000, 9999);
-            $marketer->password = Hash::make($plainPassword);
-            $marketer->save();
-        }
-
         if (Schema::hasColumn('admins', 'marketer_code') && empty($marketer->marketer_code)) {
             $code = 'MKT-' . str_pad((string) $marketer->id, 4, '0', STR_PAD_LEFT);
             DB::table('admins')->where('id', $marketer->id)->update(['marketer_code' => $code]);
             $marketer->marketer_code = $code;
         }
 
-        $this->dispatchMarketerCredentials($marketer, $plainPassword);
-        Toastr::success("Dispatched role & onboarding details to {$marketer->f_name} via Email and SMS.");
+        $this->dispatchMarketerSetupLink($marketer);
+        Toastr::success("Requested a secure account setup link for {$marketer->f_name}.");
         return back();
     }
 
@@ -682,10 +671,12 @@ class MarketerController extends Controller
     {
         $this->authorizeSuperAdmin();
 
-        $region = trim((string) $request->input('region', ''));
+        $region = \App\Support\MarketerRegions::normalize($request->input('region', ''));
+        $request->merge(['region'=>$region]);
+        $request->validate(['region'=>['nullable', \Illuminate\Validation\Rule::in(\App\Support\MarketerRegions::options())]]);
         $query = Admin::where('role_id', config('marketer.role_id', 5));
         if ($region !== '' && Schema::hasColumn('admins', 'marketer_region')) {
-            $query->where('marketer_region', $region);
+            $query->whereIn('marketer_region', \App\Support\MarketerRegions::variants($region));
         }
 
         $marketers = $query->get();
@@ -696,11 +687,11 @@ class MarketerController extends Controller
                 DB::table('admins')->where('id', $marketer->id)->update(['marketer_code' => $code]);
                 $marketer->marketer_code = $code;
             }
-            $this->dispatchMarketerCredentials($marketer, 'Aduanefie@2026');
+            $this->dispatchMarketerSetupLink($marketer);
             $count++;
         }
 
-        Toastr::success("Dispatched Welcome Email & SMS credentials to {$count} remote marketer(s).");
+        Toastr::success("Requested secure setup links for {$count} remote marketer(s).");
         return back();
     }
 
@@ -724,10 +715,12 @@ class MarketerController extends Controller
     {
         $this->authorizeSuperAdmin();
 
-        $region = trim((string) $request->input('region', ''));
+        $region = \App\Support\MarketerRegions::normalize($request->input('region', ''));
+        $request->merge(['region'=>$region]);
+        $request->validate(['region'=>['nullable', \Illuminate\Validation\Rule::in(\App\Support\MarketerRegions::options())]]);
         $query = Admin::where('role_id', config('marketer.role_id', 5));
         if ($region !== '' && Schema::hasColumn('admins', 'marketer_region')) {
-            $query->where('marketer_region', $region);
+            $query->whereIn('marketer_region', \App\Support\MarketerRegions::variants($region));
         }
 
         $marketers = $query->get();
@@ -809,64 +802,10 @@ class MarketerController extends Controller
         }
     }
 
-    private function dispatchMarketerCredentials(Admin $marketer, ?string $plainPassword = null): void
+    private function dispatchMarketerSetupLink(Admin $marketer): void
     {
-        $refCode = $marketer->marketer_code ?: ('MKT-' . str_pad((string) $marketer->id, 4, '0', STR_PAD_LEFT));
-        $portalUrl = url('/marketer-login');
-        $onboardUrl = 'https://aduanefie.com/store-registration?ref=' . urlencode($refCode);
-        $rate = rtrim(rtrim(number_format($marketer->marketerCommissionRate(), 2, '.', ''), '0'), '.');
-        $bounty = number_format($marketer->marketerOnboardingBounty(), 2);
-        $regionText = !empty($marketer->marketer_region) ? " ({$marketer->marketer_region})" : '';
-
-        $smsText = "Hello {$marketer->f_name}, welcome to Aduanefie Remote Field Marketers{$regionText}! "
-            . "Earn GHc {$bounty}/farmer onboarded + {$rate}% sales commission. "
-            . "Code: {$refCode}. Link: {$onboardUrl}. "
-            . "Portal: {$portalUrl}"
-            . ($plainPassword ? " | Password: {$plainPassword}" : '');
-
-        if (!empty($marketer->phone) && !str_starts_with((string) $marketer->phone, '000000')) {
-            try {
-                SMS_module::hubtel($marketer->phone, $refCode, $smsText);
-            } catch (\Throwable $e) {
-                // Continue even if SMS gateway is unreachable
-            }
-        }
-
-        if (!empty($marketer->email)) {
-            $recipients = [$marketer->email];
-            if (str_starts_with(strtolower($marketer->email), 'www.')) {
-                $recipients[] = substr($marketer->email, 4);
-            }
-            foreach (array_unique($recipients) as $toEmail) {
-                if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
-                    continue;
-                }
-                try {
-                    Mail::raw(
-                        "Hello {$marketer->f_name} {$marketer->l_name},\n\n"
-                        . "Welcome to the Aduanefie Remote Field Marketer Programme{$regionText}!\n\n"
-                        . "Your Role & Earnings Structure:\n"
-                        . "- Onboarding Bounty: GH₵ {$bounty} for each verified farmer / agro-stakeholder you bring onto Aduanefie.\n"
-                        . "- Ongoing Sales Commission: {$rate}% of platform commission on every delivered order from stores attributed to you.\n"
-                        . "- Field Verification: Verify active farming and harvest readiness from your Marketer Portal.\n\n"
-                        . "Your Marketer Portal & Referral Details:\n"
-                        . "- Assigned Region: " . ($marketer->marketer_region ?: 'Ghana') . "\n"
-                        . "- Farmer Referral Code: {$refCode}\n"
-                        . "- Farmer Onboarding Link: {$onboardUrl}\n"
-                        . "- Marketer Portal Login: {$portalUrl}\n"
-                        . "- Login Email: {$marketer->email}\n"
-                        . ($plainPassword ? "- Password: {$plainPassword}\n" : '')
-                        . "\nThank you,\nAduanefie Operations Team",
-                        function ($message) use ($toEmail, $marketer) {
-                            $message->to($toEmail, trim("{$marketer->f_name} {$marketer->l_name}"))
-                                ->subject('Your Aduanefie Remote Field Marketer Portal, Earnings & Referral Code');
-                        }
-                    );
-                } catch (\Throwable $e) {
-                    // Continue even if SMTP is not configured
-                }
-            }
-        }
+        $result=app(\App\Services\MarketerInvitationService::class)->issue($marketer);
+        if (!$result['sent']) Toastr::warning('Account saved, but the setup link could not be handed to a delivery provider. Retry sending the link.');
     }
 
     private function authorizeSuperAdmin(): void

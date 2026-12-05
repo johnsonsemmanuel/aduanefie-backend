@@ -21,7 +21,8 @@
         </p>
 
         @if(empty($regions))<p class="alert error">Your account needs a supported territory assignment before you can add farmers. Contact your administrator.</p>@endif
-        <form method="post" action="{{ route('marketer.register-farmer.store') }}">
+        @if($zones->isEmpty() || $modules->isEmpty())<p class="alert error">Your delivery area or catalogue is unavailable. Contact your administrator before registering a farmer.</p>@endif
+        <form data-prevent-repeat method="post" action="{{ route('marketer.register-farmer.store') }}">
             @csrf
             <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
                 <div class="field" style="margin-bottom:0;">
@@ -71,7 +72,7 @@
                     <select name="zone_id" id="zone_id" required>
                         <option value="">Select delivery area</option>
                         @foreach($zones as $z)
-                            <option value="{{ $z->id }}" {{ old('zone_id') == $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
+                            <option value="{{ $z->id }}" {{ old('zone_id', $marketer->zone_id) == $z->id ? 'selected' : '' }}>{{ $z->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -96,7 +97,7 @@
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                <button type="submit" @disabled(empty($regions))>Submit for approval</button>
+                <button type="submit" @disabled(empty($regions) || $zones->isEmpty() || $modules->isEmpty())>Submit for approval</button>
                 <a href="{{ route('marketer.farmers') }}" class="btn secondary">Cancel</a>
             </div>
         </form>

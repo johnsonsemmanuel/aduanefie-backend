@@ -20,8 +20,8 @@
         </p>
 
         <form method="get" action="{{ route('marketer.regional-tours') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
-            <select name="region" style="padding:8px 10px;border-radius:6px;border:1px solid #d1d5db;max-width:240px;">
-                <option value="">All Regions</option>
+            <label for="tour-region" class="sr-only">Region</label><select id="tour-region" name="region" style="padding:8px 10px;border-radius:6px;border:1px solid #d1d5db;max-width:240px;">
+                <option value="">All assigned regions</option>
                 @foreach($regions as $r)
                     <option value="{{ $r }}" {{ $region === $r ? 'selected' : '' }}>{{ $r }}</option>
                 @endforeach
@@ -34,7 +34,7 @@
             @endif
         </form>
 
-        <h2 style="margin-top:8px;">Scheduled Tour Stops ({{ count($tours) }})</h2>
+        <h2 style="margin-top:8px;">Scheduled tours ({{ count($tours) }})</h2>
         @if(count($tours) === 0)
             <p class="muted small">No scheduled tours match this region yet.</p>
         @else
@@ -64,7 +64,7 @@
             </div>
         @endif
 
-        <h2>Farmer Registrations &amp; Region Visit Requests</h2>
+        <h2>Farmer attendance</h2>
         @if(count($registrations) === 0)
             <p class="muted small">No farmer registrations yet.</p>
         @else

@@ -83,7 +83,7 @@
         }
     </style>
     @include('shared.design-system')
-    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/aduanefie-dashboard-shell.css?v=2') }}">
+    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/aduanefie-dashboard-shell.css?v=3') }}">
 </head>
 <body class="adf-partner-portal @hasSection('nav') adf-dashboard @endif">
 @hasSection('nav')
@@ -100,7 +100,6 @@
         <header class="adf-dashboard-header">
             <button type="button" class="secondary adf-menu-toggle" data-workspace-menu aria-controls="workspace-menu" aria-expanded="false"><i class="tio-menu-hamburger" aria-hidden="true"></i> Menu</button>
             <button type="button" class="secondary adf-sidebar-toggle" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true"><i class="tio-menu-hamburger" aria-hidden="true"></i></button>
-            <span class="adf-header-territory">{{ $marketer->marketer_region ?: 'Territory not assigned' }}</span>
             <a class="adf-account-link" href="{{ route('marketer.account') }}" aria-label="Account settings"><span class="adf-avatar" aria-hidden="true">{{ mb_substr($marketer->f_name ?? 'M',0,1) }}</span><span>{{ $marketer->f_name ?? 'Account' }}</span></a>
         </header>
         <main id="workspace-content" class="adf-dashboard-content" tabindex="-1">
@@ -108,7 +107,7 @@
     <main class="wrap adf-auth-content">
 @endif
     @if ($errors->any())
-        <div class="alert error" role="alert">
+        <div class="alert error" role="alert" tabindex="-1" data-form-errors>
             <strong>Please check the following:</strong>
             <ul style="margin:6px 0 0 18px;padding:0;">
                 @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -120,7 +119,7 @@
     </main>
 @hasSection('nav')
     </div>
-    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=2') }}" defer></script>
+    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=3') }}" defer></script>
 @endif
 </body>
 </html>

@@ -151,6 +151,33 @@ class MarketerWorkspaceTest extends TestCase {
   $filtered=$this->portal()->farmers(Request::create('/marketer/farmers?follow_up=due'))->getData()['farms'];
   $this->assertSame([$due],$filtered->pluck('id')->all());
  }
+ public function test_preloaded_regions_and_admin_save_preserve_existing_credentials_and_roles(): void {
+  $this->assertCount(16,\App\Support\MarketerRegions::options());
+  $this->assertSame('Bono East',\App\Support\MarketerRegions::normalize('  bono   east REGION '));
+  $this->assertSame(['Ashanti','Ashanti Region'],\App\Support\MarketerRegions::variants('Ashanti Region'));
+  $super=$this->actor(1);$marketer=$this->actor();$hash=$marketer->password;
+  Auth::guard('admin')->setUser($super);
+  \Brian2694\Toastr\Facades\Toastr::shouldReceive('success')->once();
+  $controller=new \App\Http\Controllers\Admin\MarketerController(new MarketerCommissionService());
+  $data=['f_name'=>'Updated name','email'=>$marketer->email,'phone'=>'0000000000','marketer_region'=>'ashanti region','send_notification'=>false];
+  $controller->storeMarketer(Request::create('/','POST',$data));
+  $this->assertSame($hash,$marketer->fresh()->password);$this->assertSame('Ashanti',$marketer->fresh()->marketer_region);
+  try{$controller->storeMarketer(Request::create('/','POST',array_replace($data,['email'=>$super->email])));$this->fail('Staff role overwritten');}
+  catch(ValidationException $e){$this->assertArrayHasKey('email',$e->errors());$this->assertSame(1,(int)$super->fresh()->role_id);}
+  try{$controller->storeMarketer(Request::create('/','POST',array_replace($data,['marketer_region'=>'Unknown region'])));$this->fail('Unknown territory accepted');}
+  catch(ValidationException $e){$this->assertArrayHasKey('marketer_region',$e->errors());}
+ }
+ public function test_direct_admin_marketer_creation_issues_a_setup_link_instead_of_setting_a_known_password(): void {
+  Auth::guard('admin')->setUser($this->actor(1));
+  $delivery=\Mockery::mock(MarketerInvitationService::class);
+  $delivery->shouldReceive('issue')->once()->with(\Mockery::on(fn($actor)=>$actor->isMarketer() && $actor->marketer_region==='Volta'))->andReturn(['sent'=>true]);
+  $this->app->instance(MarketerInvitationService::class,$delivery);
+  \Brian2694\Toastr\Facades\Toastr::shouldReceive('success')->once();
+  $controller=new \App\Http\Controllers\Admin\MarketerController(new MarketerCommissionService());
+  $controller->storeMarketer(Request::create('/','POST',['f_name'=>'New partner','email'=>'new@example.test','phone'=>'0000000000','marketer_region'=>'Volta','password'=>'ignored-client-password','send_notification'=>true]));
+  $actor=Admin::where('email','new@example.test')->firstOrFail();
+  $this->assertFalse(Hash::check('Aduanefie@2026',$actor->password));$this->assertFalse(Hash::check('ignored-client-password',$actor->password));
+ }
  public function test_activation_still_requires_mfa_before_an_authenticated_session_exists(): void {
   $actor=$this->actor();$token=Str::random(64);
   MarketerInvitation::create(['marketer_id'=>$actor->id,'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addHour()]);

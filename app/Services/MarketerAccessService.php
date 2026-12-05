@@ -99,7 +99,7 @@ class MarketerAccessService
             return [];
         }
 
-        $bare = preg_replace('/\s+Region$/i', '', $raw) ?: $raw;
+        $bare = \App\Support\MarketerRegions::normalize($raw);
 
         $variants = array_values(array_unique(array_filter([
             $raw,

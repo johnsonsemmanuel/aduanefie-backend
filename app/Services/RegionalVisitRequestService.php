@@ -6,7 +6,7 @@ use Illuminate\Validation\ValidationException;
 class RegionalVisitRequestService {
  public function create(Admin $actor, array $data): RegionalVisitRequest {
   abort_unless($actor->isMarketer(),403);
-  $region = preg_replace('/\s+Region$/i','',trim((string)$actor->marketer_region));
+  $region = \App\Support\MarketerRegions::normalize($actor->marketer_region);
   if (!in_array($region,RegionalTour::GHANA_REGIONS,true)) throw ValidationException::withMessages(['region'=>'Ask your administrator to assign a supported region first.']);
   return DB::transaction(function () use ($actor,$data,$region) {
    // Serialize repeat submissions by this marketer, including distinct form nonces.
@@ -29,7 +29,7 @@ class RegionalVisitRequestService {
    if (in_array($to,['needs_information','declined','cancelled'],true)&&empty(trim($data['decision_note']??''))) throw ValidationException::withMessages(['decision_note'=>'Explain the decision so the marketer knows what to do next.']);
    if ($to==='scheduled') {
     $tour=RegionalTour::availableForVisitRequests()->find($data['tour_id']??0);
-    if (!$tour || preg_replace('/\s+Region$/i','',$tour->region)!==$request->region || !in_array($tour->status,['upcoming','open','in_progress'],true)) throw ValidationException::withMessages(['tour_id'=>'Choose a current or upcoming dated tour in the requested region.']);
+    if (!$tour || \App\Support\MarketerRegions::normalize($tour->region)!==$request->region || !in_array($tour->status,['upcoming','open','in_progress'],true)) throw ValidationException::withMessages(['tour_id'=>'Choose a current or upcoming dated tour in the requested region.']);
     $request->tour_id=$tour->id;
    }
    $request->fill(['status'=>$to,'decision_note'=>$data['decision_note']??null,'reviewed_by'=>$actor->id,'reviewed_at'=>now()])->save();

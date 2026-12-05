@@ -19,7 +19,7 @@
             Enter the mobile-money account the money should be sent to.
         </p>
 
-        <form method="post" action="{{ route('marketer.payouts.store') }}">
+        <form data-prevent-repeat method="post" action="{{ route('marketer.payouts.store') }}">
             @csrf
 
             <div class="field">

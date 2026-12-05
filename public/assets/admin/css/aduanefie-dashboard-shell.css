@@ -113,3 +113,11 @@
 .adf-finance-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
 @media(max-width:767.98px) { .adf-finance-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .adf-finance-stats .value { font-size:17px; } }
 .adf-dashboard input:not([type]), .adf-dashboard input[type=search] { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--adf-line); border-radius:6px; background:#fff; color:var(--adf-ink); font-size:16px; }
+.adf-dashboard-drawer .adf-sidebar-footer { display:block; padding-top:16px; }
+.adf-dashboard-drawer .adf-sidebar-footer form { margin:0; }
+.adf-copy-row { display:flex; gap:10px; align-items:center; }
+.adf-copy-row input { min-width:0; }
+.adf-copy-row button { flex-shrink:0; min-height:44px; }
+.adf-dashboard [aria-busy=true] { cursor:progress; }
+.adf-dashboard button:disabled { opacity:.65; cursor:wait; }
+@media(max-width:480px) { .adf-copy-row { flex-direction:column; align-items:stretch; } }

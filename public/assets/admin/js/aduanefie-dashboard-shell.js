@@ -1,4 +1,42 @@
 (() => {
+    document.querySelector('[data-form-errors]')?.focus();
+    document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.submitting === 'true') { event.preventDefault(); return; }
+            form.dataset.submitting = 'true';
+            form.setAttribute('aria-busy', 'true');
+            const button = event.submitter;
+            if (button) {
+                button.dataset.readyLabel = button.textContent;
+                button.disabled = true;
+                button.textContent = 'Saving…';
+            }
+        });
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
+            delete form.dataset.submitting;
+            form.removeAttribute('aria-busy');
+            form.querySelectorAll('[data-ready-label]').forEach((button) => {
+                button.disabled = false;
+                button.textContent = button.dataset.readyLabel;
+            });
+        });
+    });
+    document.querySelectorAll('[data-copy-referral]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const box = button.closest('[data-referral-link]');
+            const input = box.querySelector('input');
+            const status = box.querySelector('[data-copy-status]');
+            try {
+                await navigator.clipboard.writeText(input.value);
+                status.textContent = 'Referral link copied.';
+            } catch (_) {
+                input.focus(); input.select();
+                status.textContent = 'Select and copy the highlighted link.';
+            }
+        });
+    });
     const menu = document.querySelector('#workspace-menu');
     const toggle = document.querySelector('[data-workspace-menu]');
     const sidebarToggle = document.querySelector('[data-sidebar-toggle]');

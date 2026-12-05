@@ -208,7 +208,9 @@ class MarketerPortalController extends Controller
     public function regionalTours(Request $request)
     {
         $marketer = Auth::guard('admin')->user();
-        $region = preg_replace('/\s+Region$/i','',trim((string) $request->query('region', '')));
+        $region = \App\Support\MarketerRegions::normalize($request->query('region', ''));
+        $request->merge(['region'=>$region]);
+        $request->validate(['region'=>['nullable', \Illuminate\Validation\Rule::in(\App\Support\MarketerRegions::options())]]);
 
         $tourQuery = $this->access->tourQuery($marketer);
         $tours = $tourQuery
@@ -227,7 +229,7 @@ class MarketerPortalController extends Controller
                 ->withQueryString()
             : collect();
 
-        $regions = array_values(array_unique(array_map(fn($value)=>preg_replace('/\s+Region$/i','',$value),$this->access->regionsFor($marketer))));
+        $regions = array_values(array_intersect(\App\Support\MarketerRegions::options(), array_unique(array_map(fn($value)=>\App\Support\MarketerRegions::normalize($value),$this->access->regionsFor($marketer)))));
 
         return view('marketer.regional-tours', compact('marketer', 'tours', 'registrations', 'regions', 'region'));
     }
@@ -391,7 +393,7 @@ class MarketerPortalController extends Controller
         $marketer = Auth::guard('admin')->user();
         $zones = \App\Models\Zone::where('status', 1)->when($marketer->zone_id, fn($q)=>$q->whereKey($marketer->zone_id))->orderBy('name')->get(['id', 'name']);
         $modules = \App\Models\Module::where('status', 1)->whereIn('id', [1, 2, 4, 5, 6])->orderBy('id')->get(['id', 'module_name']);
-        $assignedRegion = preg_replace('/\s+Region$/i', '', trim((string) $marketer->marketer_region));
+        $assignedRegion = \App\Support\MarketerRegions::normalize($marketer->marketer_region);
         $regions = in_array($assignedRegion, \App\Models\RegionalTour::GHANA_REGIONS, true) ? [$assignedRegion] : [];
 
         return view('marketer.register-farmer', compact('marketer', 'zones', 'modules', 'regions'));
@@ -401,7 +403,7 @@ class MarketerPortalController extends Controller
     {
         $marketer = Auth::guard('admin')->user();
 
-        $request->merge(['region'=>preg_replace('/\s+Region$/i','',trim((string)$request->input('region')))]);
+        $request->merge(['region'=>\App\Support\MarketerRegions::normalize($request->input('region'))]);
         $data = $request->validate([
             'farm_name' => 'required|string|max:191',
             'farm_type' => 'required|in:commercial,cooperative,backyard,processor',
@@ -417,7 +419,7 @@ class MarketerPortalController extends Controller
             'primary_crops' => 'nullable|string|max:255',
         ]);
 
-        $territory = preg_replace('/\s+Region$/i', '', trim((string) $marketer->marketer_region));
+        $territory = \App\Support\MarketerRegions::normalize($marketer->marketer_region);
         if ($territory === '' || $territory !== $data['region']) {
             throw \Illuminate\Validation\ValidationException::withMessages(['region'=>'Register farmers in your assigned region. Ask your administrator to arrange a cross-region referral.']);
         }

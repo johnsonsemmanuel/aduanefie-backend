@@ -13,15 +13,10 @@
             <a href="' . route('admin.marketer.commissions') . '" class="btn btn--secondary">Commissions</a>
             <a href="' . route('admin.marketer.payouts') . '" class="btn btn--secondary">Payouts' . $payoutBadge . '</a>
             <a href="' . route('marketer.login') . '" target="_blank" rel="noopener" class="btn btn--secondary">Marketer Portal</a>
-            <form method="post" action="' . route('admin.marketer.send-reset-all') . '" class="mb-0" onsubmit="return confirm(\'Send account reset emails to all listed marketers?\');">'
-                . csrf_field() .
-                '<input type="hidden" name="region" value="' . e($selectedRegion ?? '') . '">
-                <button type="submit" class="btn btn--secondary">Bulk Send Reset Emails</button>
-            </form>
             <form method="post" action="' . route('admin.marketer.notify-all') . '" class="mb-0">'
                 . csrf_field() .
                 '<input type="hidden" name="region" value="' . e($selectedRegion ?? '') . '">
-                <button type="submit" class="btn btn--secondary">Notify All</button>
+                <button type="submit" class="btn btn--secondary">Send setup links</button>
             </form>
             <form method="post" action="' . route('admin.marketer.accrue') . '" class="mb-0">'
                 . csrf_field() .
@@ -65,8 +60,8 @@
                                 <input type="text" name="phone" class="form-control" required placeholder="024XXXXXXX">
                             </div>
                             <div class="col-sm-4 form-group">
-                                <label class="input-label">Region</label>
-                                <input type="text" name="marketer_region" class="form-control" placeholder="Ashanti Region">
+                                <label class="input-label" for="marketer-region">Assigned region</label>
+                                <select id="marketer-region" name="marketer_region" class="form-control"><option value="">Assign later</option>@foreach(\App\Support\MarketerRegions::options() as $option)<option value="{{ $option }}" @selected(old('marketer_region')===$option)>{{ $option }}</option>@endforeach</select>
                             </div>
                             <div class="col-sm-4 form-group">
                                 <label class="input-label">Referral Code</label>
@@ -84,7 +79,7 @@
                         <div class="d-flex align-items-center justify-content-between mt-2">
                             <label class="mb-0 d-flex align-items-center">
                                 <input type="checkbox" name="send_notification" value="1" checked class="mr-2">
-                                <span class="small">Send welcome email &amp; SMS</span>
+                                <span class="small">Send secure setup link</span>
                             </label>
                             <button type="submit" class="btn btn--primary">Save Marketer</button>
                         </div>
@@ -112,7 +107,7 @@
                         <div class="d-flex align-items-center justify-content-between mt-2">
                             <label class="mb-0 d-flex align-items-center">
                                 <input type="checkbox" name="send_notification" value="1" checked class="mr-2">
-                                <span class="small">Send welcome email &amp; SMS</span>
+                                <span class="small">Send secure setup link</span>
                             </label>
                             <button type="submit" class="btn btn--primary">Import Marketers</button>
                         </div>
@@ -203,14 +198,9 @@
                         </td>
                         <td>
                             <div class="btn--container">
-                                <form method="post" action="{{ route('admin.marketer.send-reset', $m->id) }}" class="mb-0">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn--secondary">Send Reset</button>
-                                </form>
                                 <form method="post" action="{{ route('admin.marketer.notify', $m->id) }}" class="mb-0">
                                     @csrf
-                                    <input type="hidden" name="reset_password" value="1">
-                                    <button type="submit" class="btn btn-sm btn--secondary">Email &amp; SMS</button>
+                                    <button type="submit" class="btn btn-sm btn--secondary">Send setup link</button>
                                 </form>
                             </div>
                         </td>
