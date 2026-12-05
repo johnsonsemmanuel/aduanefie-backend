@@ -25,7 +25,9 @@ class MarketerWorkspaceService
             'followUps' => (clone $followUps)->orderBy('checks.follow_up_on')->limit(4)
                 ->get(['checks.store_id', 'checks.follow_up_on', 'checks.notes', 'stores.name']),
             'needsReplyCount' => (clone $requests)->where('status', 'needs_information')->count(),
-            'visitRequests' => (clone $requests)->whereNotIn('status', ['completed', 'cancelled', 'declined'])
+            // Scheduled requests are represented by their tour in "Upcoming visits".
+            // Keep this panel for requests that still need a decision or reply.
+            'visitRequests' => (clone $requests)->whereIn('status', ['needs_information', 'submitted', 'under_review', 'approved'])
                 ->orderByRaw("CASE WHEN status = 'needs_information' THEN 0 ELSE 1 END")
                 ->latest('id')->limit(3)->get(),
             'nextTours' => $tours ? (clone $tours)->orderBy('start_date')->limit(3)->get() : collect(),

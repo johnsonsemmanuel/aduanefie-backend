@@ -32,9 +32,14 @@ class MarketerPortalController extends Controller
         $marketer = Auth::guard('admin')->user();
         $summary = $this->commissions->summaryFor($marketer);
 
+        $workspace = app(\App\Services\MarketerWorkspaceService::class)->overview($marketer);
+        $followUpStoreIds = app(\App\Services\MarketerWorkspaceService::class)
+            ->dueFollowUpsFor($marketer)->distinct()->pluck('checks.store_id')->all();
+
         $stores = \App\Models\Store::withoutGlobalScope(\App\Scopes\ZoneScope::class)
             ->where('marketer_id', $marketer->id)
-            ->orderBy('name')
+            ->when($followUpStoreIds, fn ($query) => $query->whereNotIn('id', $followUpStoreIds))
+            ->orderByDesc('id')
             ->limit(5)
             ->get();
 
@@ -45,16 +50,12 @@ class MarketerPortalController extends Controller
             ? $backyardQuery->where('status', \App\Models\BackyardFarmApplication::STATUS_PENDING)->count()
             : 0;
 
-        $workspace = app(\App\Services\MarketerWorkspaceService::class)->overview($marketer);
-        $upcomingToursCount = $workspace['upcomingToursCount'];
-
         return view('marketer.dashboard', compact(
             'marketer',
             'summary',
             'workspace',
             'stores',
-            'pendingBackyardCount',
-            'upcomingToursCount'
+            'pendingBackyardCount'
         ));
     }
 
