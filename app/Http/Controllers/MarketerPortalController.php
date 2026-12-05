@@ -45,14 +45,13 @@ class MarketerPortalController extends Controller
             ? $backyardQuery->where('status', \App\Models\BackyardFarmApplication::STATUS_PENDING)->count()
             : 0;
 
-        $tourQuery = $this->access->tourQuery($marketer);
-        $upcomingToursCount = $tourQuery
-            ? $tourQuery->whereIn('status', ['upcoming', 'open', 'in_progress'])->count()
-            : 0;
+        $workspace = app(\App\Services\MarketerWorkspaceService::class)->overview($marketer);
+        $upcomingToursCount = $workspace['upcomingToursCount'];
 
         return view('marketer.dashboard', compact(
             'marketer',
             'summary',
+            'workspace',
             'stores',
             'pendingBackyardCount',
             'upcomingToursCount'
@@ -68,12 +67,14 @@ class MarketerPortalController extends Controller
     public function farmers(Request $request)
     {
         $marketer = Auth::guard('admin')->user();
-        $filters = $request->validate(['search'=>'nullable|string|max:120','status'=>'nullable|in:all,pending,active']);
+        $filters = $request->validate(['search'=>'nullable|string|max:120','status'=>'nullable|in:all,pending,active','field_check'=>'nullable|in:pending,checked','follow_up'=>'nullable|in:due']);
         $farms = $this->assignedFarmers()
             ->when(!empty($filters['search']), fn ($q) => $q->where(function ($q) use ($filters) {
                 $q->where('name','like','%'.$filters['search'].'%')->orWhere('phone','like','%'.$filters['search'].'%');
             }))
             ->when(($filters['status'] ?? 'all') !== 'all', fn ($q) => $q->where('status', $filters['status']==='active' ? 1 : 0))
+            ->when(($filters['follow_up'] ?? '') === 'due', fn ($q) => $q->whereIn('id', app(\App\Services\MarketerWorkspaceService::class)->dueFollowUpsFor($marketer)->select('checks.store_id')))
+            ->when(isset($filters['field_check']), fn ($q) => $q->where('marketer_verified', $filters['field_check']==='checked'))
             ->orderBy('name')->paginate(20)->withQueryString();
         return view('marketer.farmers',compact('marketer','farms','filters'));
     }

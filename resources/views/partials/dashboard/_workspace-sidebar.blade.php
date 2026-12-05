@@ -1,4 +1,4 @@
-<a class="adf-workspace-brand" href="{{ route('marketer.dashboard') }}"><img class="adf-brand-mark" src="{{ $store_logo_url }}" alt=""><span>Aduanefie<small>Remote marketer</small></span></a>
+<a aria-label="Aduanefie overview" class="adf-workspace-brand" href="{{ route('marketer.dashboard') }}"><img class="adf-brand-mark" src="{{ $store_logo_url }}" alt=""><span>Aduanefie<small>Remote marketer</small></span></a>
 <div class="adf-sidebar-label">Workspace</div>
 <nav class="adf-workspace-nav" aria-label="Marketer workspace navigation">{!! $navigation !!}</nav>
 <div class="adf-sidebar-footer">

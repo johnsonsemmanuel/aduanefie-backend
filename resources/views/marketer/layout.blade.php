@@ -83,7 +83,7 @@
         }
     </style>
     @include('shared.design-system')
-    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/aduanefie-dashboard-shell.css?v=1') }}">
+    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/aduanefie-dashboard-shell.css?v=2') }}">
 </head>
 <body class="adf-partner-portal @hasSection('nav') adf-dashboard @endif">
 @hasSection('nav')
@@ -91,14 +91,16 @@
     <aside class="adf-dashboard-sidebar" aria-label="Marketer sidebar">
         @include('partials.dashboard._workspace-sidebar', ['navigation' => $__env->yieldContent('nav')])
     </aside>
-    <dialog id="workspace-menu" class="adf-dashboard-drawer" aria-label="Marketer navigation">
+    <dialog id="workspace-menu" class="adf-dashboard-drawer" aria-label="Workspace menu">
+        <span class="adf-sheet-handle" aria-hidden="true"></span><h2 class="adf-sheet-title">Workspace menu</h2>
         <button type="button" class="secondary adf-drawer-close" data-workspace-close aria-label="Close navigation">Close <span aria-hidden="true">×</span></button>
         @include('partials.dashboard._workspace-sidebar', ['navigation' => $__env->yieldContent('nav')])
     </dialog>
     <div class="adf-dashboard-main">
         <header class="adf-dashboard-header">
             <button type="button" class="secondary adf-menu-toggle" data-workspace-menu aria-controls="workspace-menu" aria-expanded="false"><i class="tio-menu-hamburger" aria-hidden="true"></i> Menu</button>
-            <div class="adf-header-context"><span class="small muted">Marketer workspace</span><strong>@yield('title', 'Overview')</strong></div>
+            <button type="button" class="secondary adf-sidebar-toggle" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true"><i class="tio-menu-hamburger" aria-hidden="true"></i></button>
+            <span class="adf-header-territory">{{ $marketer->marketer_region ?: 'Territory not assigned' }}</span>
             <a class="adf-account-link" href="{{ route('marketer.account') }}" aria-label="Account settings"><span class="adf-avatar" aria-hidden="true">{{ mb_substr($marketer->f_name ?? 'M',0,1) }}</span><span>{{ $marketer->f_name ?? 'Account' }}</span></a>
         </header>
         <main id="workspace-content" class="adf-dashboard-content" tabindex="-1">
@@ -118,7 +120,7 @@
     </main>
 @hasSection('nav')
     </div>
-    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=1') }}" defer></script>
+    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=2') }}" defer></script>
 @endif
 </body>
 </html>

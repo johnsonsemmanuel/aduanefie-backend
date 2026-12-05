@@ -4,7 +4,7 @@
  $currentMarketer = $marketer ?? auth('admin')->user();
  $accessService = app(\App\Services\MarketerAccessService::class);
  $navPendingBackyard = isset($pendingBackyardCount) ? $pendingBackyardCount : ($currentMarketer ? ($accessService->backyardQuery($currentMarketer)?->where('status','pending')->count() ?? 0) : 0);
- $navOpenTours = isset($upcomingToursCount) ? $upcomingToursCount : ($currentMarketer ? ($accessService->tourQuery($currentMarketer)?->whereIn('status',['upcoming','open','in_progress'])->count() ?? 0) : 0);
+ $navOpenTours = isset($upcomingToursCount) ? $upcomingToursCount : ($currentMarketer ? ($accessService->tourQuery($currentMarketer)?->availableForVisitRequests()->count() ?? 0) : 0);
 @endphp
 @foreach([
  ['dashboard','marketer.dashboard','Overview','tio-home-vs-1-outlined'],
@@ -13,7 +13,7 @@
  ['earnings','marketer.commissions','Earnings','tio-wallet'],
  ['account','marketer.account','Account','tio-user-outlined'],
 ] as [$key,$route,$label,$icon])
-<a href="{{ route($route) }}" class="adf-nav-link {{ $active === $key ? 'active' : '' }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="{{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>@if($key==='farmers' && $navPendingBackyard > 0)<span class="badge" aria-label="{{ $navPendingBackyard }} pending backyard applications">{{ $navPendingBackyard }}</span>@endif @if($key==='visits' && $navOpenTours > 0)<span class="badge" aria-label="{{ $navOpenTours }} upcoming tours">{{ $navOpenTours }}</span>@endif</a>
+<a href="{{ route($route) }}" title="{{ $label }}" aria-label="{{ $label }}" class="adf-nav-link {{ $active === $key ? 'active' : '' }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="{{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>@if($key==='farmers' && $navPendingBackyard > 0)<span class="badge" aria-label="{{ $navPendingBackyard }} pending backyard applications">{{ $navPendingBackyard }}</span>@endif @if($key==='visits' && $navOpenTours > 0)<span class="badge" aria-label="{{ $navOpenTours }} upcoming tours">{{ $navOpenTours }}</span>@endif</a>
 @if($active === $key && in_array($key,['farmers','visits','earnings'],true))
 <div class="adf-nav-children">
 @foreach([

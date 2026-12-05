@@ -130,6 +130,27 @@ class MarketerWorkspaceTest extends TestCase {
    if ($directory=getenv('ADUANEFIE_SCREENSHOT_DIR')) { if(!is_dir($directory))mkdir($directory,0700,true);file_put_contents($directory.'/'.$name.'.html',str_replace(['https://localhost','http://localhost'],['http://127.0.0.1:3012','http://127.0.0.1:3012'],$html)); }
   }
  }
+ public function test_overview_attention_uses_owned_records_and_only_latest_follow_up(): void {
+  $a=$this->actor();$b=$this->actor(5,'Volta');
+  $due=DB::table('stores')->insertGetId(['name'=>'Due farm','marketer_id'=>$a->id]);
+  $later=DB::table('stores')->insertGetId(['name'=>'Later farm','marketer_id'=>$a->id]);
+  $other=DB::table('stores')->insertGetId(['name'=>'Other farm','marketer_id'=>$b->id]);
+  foreach([$due,$later,$other] as $id) DB::table('farmer_field_checks')->insert(['store_id'=>$id,'marketer_id'=>$id===$other?$b->id:$a->id,'follow_up_on'=>today()->subDay()]);
+  DB::table('farmer_field_checks')->insert(['store_id'=>$later,'marketer_id'=>$a->id,'follow_up_on'=>today()->addDay()]);
+  $service=new RegionalVisitRequestService();$r=$service->create($a,$this->data());
+  $service->transition($this->actor(1),$r->id,['status'=>'needs_information','decision_note'=>'Confirm access']);
+  $service->create($b,$this->data());
+  RegionalTour::create(['title'=>'Own upcoming','region'=>'Ashanti','status'=>'open','start_date'=>today()->addDay()]);
+  RegionalTour::create(['title'=>'Other upcoming','region'=>'Volta','status'=>'open','start_date'=>today()->addDay()]);
+  RegionalTour::create(['title'=>'Expired','region'=>'Ashanti','status'=>'open','start_date'=>today()->subDay()]);
+  $workspace=(new \App\Services\MarketerWorkspaceService())->overview($a);
+  $this->assertSame(1,$workspace['followUpCount']);$this->assertSame($due,$workspace['followUps']->first()->store_id);
+  $this->assertSame(1,$workspace['needsReplyCount']);$this->assertSame([$r->id],$workspace['visitRequests']->pluck('id')->all());
+  $this->assertSame(1,$workspace['upcomingToursCount']);$this->assertSame('Own upcoming',$workspace['nextTours']->first()->title);
+  Auth::guard('admin')->setUser($a);
+  $filtered=$this->portal()->farmers(Request::create('/marketer/farmers?follow_up=due'))->getData()['farms'];
+  $this->assertSame([$due],$filtered->pluck('id')->all());
+ }
  public function test_activation_still_requires_mfa_before_an_authenticated_session_exists(): void {
   $actor=$this->actor();$token=Str::random(64);
   MarketerInvitation::create(['marketer_id'=>$actor->id,'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addHour()]);

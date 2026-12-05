@@ -12,7 +12,7 @@
 
 @section('content')
     <div class="card">
-        <p><a href="{{ route('marketer.commissions') }}">Commission ledger</a></p><h1>Payouts</h1>
+        <div class="adf-section-heading"><h1>Payouts</h1><a class="btn secondary" href="{{ route('marketer.commissions') }}">View earnings</a></div>
         <p class="muted small" style="margin-top:0;">
             A payout reserves the commissions listed in it. Aduanefie reviews it, then sends the
             money by mobile money and records the transfer reference. You cannot pay yourself,
@@ -35,7 +35,7 @@
         </div>
 
         <p style="margin-bottom:0;">
-            <a class="btn" href="{{ route('marketer.payouts.request') }}">Request a payout</a>
+            @if($summary['eligible'] > 0)<a class="btn" href="{{ route('marketer.payouts.request') }}">Request a payout</a>@else<span class="small muted">A payout can be requested when earnings become available.</span>@endif
         </p>
     </div>
 
@@ -44,7 +44,7 @@
         @if($items->isEmpty())
             <p class="empty">No payouts yet.</p>
         @else
-            <table>
+            <div class="table-responsive"><table>
                 <thead>
                 <tr><th>#</th><th>Amount</th><th>Destination</th><th>Status</th><th>Requested</th><th>Paid</th><th>Reference</th></tr>
                 </thead>
@@ -69,7 +69,7 @@
                     </tr>
                 @endforeach
                 </tbody>
-            </table>
+            </table></div>
 
             <div class="pager">
                 @if($items->previousPageUrl())

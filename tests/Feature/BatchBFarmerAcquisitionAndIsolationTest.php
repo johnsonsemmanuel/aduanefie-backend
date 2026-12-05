@@ -157,6 +157,8 @@ class BatchBFarmerAcquisitionAndIsolationTest extends TestCase
             Schema::create('regional_tours', function (Blueprint $table) {
                 $table->id();
                 $table->string('title')->nullable();
+                $table->date('start_date')->nullable();
+                $table->date('end_date')->nullable();
                 $table->string('region')->nullable();
                 $table->unsignedBigInteger('lead_marketer_id')->nullable();
                 $table->string('status')->default('open');
@@ -257,9 +259,9 @@ class BatchBFarmerAcquisitionAndIsolationTest extends TestCase
         BackyardFarmApplication::create(['farm_name' => 'Ho Backyard 1', 'zone_id' => '3', 'status' => 'pending']);
 
         // 1 open tour in Ashanti, 2 open tours in Volta
-        RegionalTour::create(['title' => 'Ejura Tour', 'region' => 'Ashanti', 'status' => 'open']);
-        RegionalTour::create(['title' => 'Ho Tour 1', 'region' => 'Volta', 'status' => 'open']);
-        RegionalTour::create(['title' => 'Keta Tour 2', 'region' => 'Volta Region', 'status' => 'upcoming']);
+        RegionalTour::create(['title' => 'Ejura Tour', 'start_date'=>today()->addWeek(), 'region' => 'Ashanti', 'status' => 'open']);
+        RegionalTour::create(['title' => 'Ho Tour 1', 'start_date'=>today()->addWeek(), 'region' => 'Volta', 'status' => 'open']);
+        RegionalTour::create(['title' => 'Keta Tour 2', 'start_date'=>today()->addWeek(), 'region' => 'Volta Region', 'status' => 'upcoming']);
 
         // Render _nav.blade.php for Ashanti marketer
         $ashantiNavHtml = view('marketer._nav', [

@@ -8,8 +8,10 @@ use Illuminate\Validation\Rule;
 class RegionalVisitRequestController extends Controller {
  public function index(Request $request) {
   $marketer=Auth::guard('admin')->user();
-  $requests=RegionalVisitRequest::where('marketer_id',$marketer->id)->with(['tour','events'])->latest('id')->paginate(15);
-  return view('marketer.visit-requests',compact('marketer','requests'));
+  $filters=$request->validate(['status'=>['nullable',Rule::in(array_merge(['all'],array_keys(RegionalVisitRequest::TRANSITIONS)))]]);
+  $status=$filters['status']??'all';
+  $requests=RegionalVisitRequest::where('marketer_id',$marketer->id)->when($status!=='all',fn($q)=>$q->where('status',$status))->with(['tour','events'])->latest('id')->paginate(15)->withQueryString();
+  return view('marketer.visit-requests',compact('marketer','requests','status'));
  }
  public function store(Request $request,RegionalVisitRequestService $service) {
   $data=$request->validate(['request_key'=>'required|uuid','district'=>'required|string|max:120','purpose'=>'required|in:onboarding,verification,training,aggregation','farmer_count'=>'required|integer|min:1|max:10000','crops'=>'nullable|string|max:255','preferred_from'=>'required|date|after_or_equal:today','preferred_to'=>'required|date|after_or_equal:preferred_from','meeting_point'=>'required|string|max:255','notes'=>'nullable|string|max:1500']);

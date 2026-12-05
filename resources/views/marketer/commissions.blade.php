@@ -1,6 +1,6 @@
 @extends('marketer.layout')
 
-@section('title', 'Commissions')
+@section('title', 'Earnings')
 
 @section('topbar')
     {{ $marketer->f_name }} {{ $marketer->l_name }}
@@ -12,18 +12,15 @@
 
 @section('content')
     <div class="card">
-        <p><a href="{{ route('marketer.payouts') }}">Payout history and requests</a></p><h1>Commissions</h1>
-        <p class="muted small" style="margin-top:0;">
-            Each row is one delivered order. <strong>On hold</strong> means the
-            {{ (int) config('marketer.holding_days', 14) }}-day window after delivery has not finished,
-            or a refund is being reviewed. <strong>Void</strong> means the order was canceled or refunded.
-        </p>
+        <div class="adf-section-heading"><h1>Earnings</h1><a class="btn secondary" href="{{ route('marketer.payouts') }}">View payouts</a></div>
+        <p class="muted small">Earnings from delivered orders and onboarding rewards.</p>
+        <details><summary>How earnings work</summary><p class="small muted">On hold means the {{ (int) config('marketer.holding_days',14) }}-day holding period has not finished, or a refund is being reviewed. Void means a credit was cancelled or reversed. Payout requests are reviewed before payment.</p></details>
 
-        <div class="grid" style="margin-bottom:16px;">
-            <div class="stat"><div class="label">On hold</div><div class="value">{{ number_format($summary['pending'], 2) }}</div></div>
-            <div class="stat"><div class="label">Available</div><div class="value">{{ number_format($summary['eligible'], 2) }}</div></div>
-            <div class="stat"><div class="label">In payout</div><div class="value">{{ number_format($summary['in_payout'], 2) }}</div></div>
-            <div class="stat"><div class="label">Paid</div><div class="value">{{ number_format($summary['paid'], 2) }}</div></div>
+        <div class="grid adf-finance-stats" style="margin-bottom:16px;">
+            <div class="stat"><div class="label">On hold</div><div class="value">{{ number_format($summary['pending'], 2) }} {{ $summary['currency'] }}</div></div>
+            <div class="stat"><div class="label">Available</div><div class="value">{{ number_format($summary['eligible'], 2) }} {{ $summary['currency'] }}</div></div>
+            <div class="stat"><div class="label">In payout</div><div class="value">{{ number_format($summary['in_payout'], 2) }} {{ $summary['currency'] }}</div></div>
+            <div class="stat"><div class="label">Paid</div><div class="value">{{ number_format($summary['paid'], 2) }} {{ $summary['currency'] }}</div></div>
         </div>
 
         <form method="get" action="{{ route('marketer.commissions') }}" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
@@ -44,28 +41,16 @@
         @if($items->isEmpty())
             <p class="empty">No commissions match this filter.</p>
         @else
-            <table>
-                <thead>
-                <tr>
-                    <th>Order</th><th>Store</th><th>Delivered</th><th>Platform commission</th>
-                    <th>Rate</th><th>Yours</th><th>Available from</th><th>Status</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach($items as $commission)
-                    <tr>
-                        <td>#{{ $commission->order_id }}</td>
-                        <td>{{ $commission->store?->name }}</td>
-                        <td>{{ $commission->order?->delivered ?? '-' }}</td>
-                        <td>{{ number_format($commission->base_amount, 2) }}</td>
-                        <td>{{ rtrim(rtrim(number_format($commission->rate, 3), '0'), '.') }}%</td>
-                        <td>{{ number_format($commission->amount, 2) }} {{ $commission->currency }}</td>
-                        <td>{{ $commission->eligible_at ?? 'on hold' }}</td>
-                        <td><span class="badge {{ $commission->status }}">{{ str_replace('_', ' ', $commission->status) }}</span></td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
+            <h2>Commission history</h2>
+            @foreach($items as $commission)
+            <article class="adf-record">
+                <div class="adf-record-top"><strong>{{ number_format($commission->amount,2) }} {{ $commission->currency }}</strong><span class="badge {{ $commission->status }}">{{ ['pending'=>'On hold','eligible'=>'Available','in_payout'=>'In payout','paid'=>'Paid','void'=>'Void'][$commission->status] ?? ucfirst($commission->status) }}</span></div>
+                <strong>{{ $commission->store?->name ?: 'Farmer account' }}</strong>
+                <p class="small muted">{{ $commission->order_id ? 'Order #'.$commission->order_id : 'Onboarding credit' }} · {{ $commission->created_at?->format('j M Y') }}</p>
+                @if($commission->status==='pending' && $commission->eligible_at)<p class="small">Available from {{ $commission->eligible_at->format('j M Y') }}, subject to refunds and account checks.</p>@endif
+                <details><summary>Calculation details</summary><dl>@if($commission->type===\App\Models\MarketerCommission::TYPE_BOUNTY)<dt>Onboarding reward</dt><dd>{{ number_format($commission->amount,2) }} {{ $commission->currency }}</dd>@else<dt>Platform commission</dt><dd>{{ number_format($commission->base_amount,2) }} {{ $commission->currency }}</dd><dt>Your share</dt><dd>{{ rtrim(rtrim(number_format($commission->rate,3),'0'),'.') }}%</dd>@endif @if($commission->void_reason)<dt>Reason</dt><dd>{{ $commission->void_reason }}</dd>@endif</dl></details>
+            </article>
+            @endforeach
 
             <div class="pager">
                 @if($items->previousPageUrl())
