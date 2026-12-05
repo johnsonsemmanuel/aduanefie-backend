@@ -29,7 +29,7 @@
 .adf-dashboard-drawer { width:min(300px, calc(100vw - 40px)); max-width:none; height:100dvh; max-height:100dvh; margin:0; padding:24px 18px; border:0; border-inline-end:1px solid var(--adf-line); background:#fff; color:var(--adf-ink); }
 .adf-dashboard-drawer[open] { display:flex; flex-direction:column; }
 .adf-dashboard-drawer::backdrop { background:rgba(43,31,22,.4); }
-.adf-drawer-close { align-self:flex-end; gap:16px; margin-bottom:20px; }
+.adf-drawer-close { min-height:44px; align-self:flex-end; gap:16px; margin-bottom:20px; }
 .adf-skip-link { position:fixed; top:-100px; inset-inline-start:16px; z-index:1000; background:#fff; padding:12px 16px; }
 .adf-skip-link:focus { top:12px; }
 .adf-dashboard .card { box-shadow:none; }
