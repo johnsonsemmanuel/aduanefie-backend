@@ -359,9 +359,9 @@ class Store extends Model
         return Helpers::get_full_url('store',$value,'public');
     }
 
-    public function getFarmTypeAttribute(): string
+    public function getFarmTypeAttribute($value): string
     {
-        return $this->farm_type ?? 'commercial';
+        return $value ?? 'commercial';
     }
 
     public function getIsBackyardAttribute($value): bool

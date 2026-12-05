@@ -22,7 +22,7 @@ The marketplace owner-preview gate is preserved. Whether marketer applications s
 
 ## Validation and limits
 
-Backend: 90 tests / 3283 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
+Backend: 90 tests / 3284 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
 
 Frontend: application-country change passed the optimized production build and existing 27 regressions.
 
@@ -35,3 +35,5 @@ Final login pass also replaces the unbound CAPTCHA refresh icon with a labelled 
 The legacy admin password-reset form also referenced an unregistered reload-captcha route and could fail while rendering. That unused script is removed, the form shares the design-system stylesheet, and password-reset email requests are throttled. No reset email was requested in production during verification.
 
 Follow-up scheduling check: admin choices and server validation now share a dated-tour eligibility rule. Expired tours are excluded even when their status is stale; ongoing multi-day tours remain available through their end date. Missing selections return a validation message, with no request/history changes on failure. Regression coverage includes expired one-day and multi-day tours and an ongoing visit. Authenticated production role walkthrough remains pending sign-in.
+
+Local authenticated fixture walkthrough (5 December): loopback-only temporary SQLite environment, synthetic admin/marketer identities, isolated sessions and no live data. Exercised farmer creation and detail, persisted field observations/follow-up, request submission, admin needs-information, marketer response, admin approval/scheduling and marketer-visible tour/history. Mobile at 390px has no horizontal overflow on inspected farmer/visit pages; Earnings and Account render. This session harness does not verify real password/CAPTCHA/MFA sign-in or provider delivery. Found and fixed Store farm_type accessor returning commercial for saved cooperatives; reproduced with failing onboarding regression, now passing. Missing optional district no longer adds an empty location separator. Public applications remain owner-preview only by user decision.

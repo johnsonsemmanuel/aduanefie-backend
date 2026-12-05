@@ -225,6 +225,7 @@ class BatchBFarmerAcquisitionAndIsolationTest extends TestCase
         $this->assertNotNull($store);
         $this->assertSame(0, (int) $store->status, 'Newly registered farm must await Admin approval (status = 0).');
         $this->assertSame('commission', $store->store_business_model);
+        $this->assertSame('cooperative', $store->farm_type, 'Saved stakeholder type must remain visible after onboarding.');
         $this->assertSame($marketer->id, (int) $store->marketer_id);
         $this->assertSame('MKT-ASH-001', $store->marketer_code);
         $this->assertNotNull($store->marketer_assigned_at, 'marketer_assigned_at must be stamped for forward commission accrual.');
