@@ -2,6 +2,8 @@
 :root {
     --adf-font: "DM Sans", "Open Sans", system-ui, sans-serif;
     --adf-brand: #8B9F69;
+    --adf-action: #4F3E2C;
+    --adf-action-hover: #392C20;
     --adf-ink: #2B1F16;
     --adf-muted: #75644E;
     --adf-line: #E5DFD4;
@@ -33,20 +35,21 @@ nav.tabs a, .mobile-bottom-nav a { min-height: 44px; }
 }
 .auth-wrapper-form .auth-header .title { color: var(--adf-ink) !important; }
 .auth-wrapper-form .btn--primary {
-    background: var(--adf-brand) !important;
-    border-color: var(--adf-brand) !important;
-    color: var(--adf-brand-ink) !important;
+    background: var(--adf-action) !important;
+    border-color: var(--adf-action) !important;
+    color: #fff !important;
 }
 /* Primary actions share the customer palette and normal-text contrast. */
 .btn--primary, .btn-primary,
 .adf-partner-portal .btn:not(.secondary):not(.btn--secondary):not(.danger):not(.btn-danger),
 .adf-partner-portal button:not(.link):not(.secondary):not(.danger):not(.btn-danger) {
-    background: var(--adf-brand);
-    border-color: var(--adf-brand);
-    color: var(--adf-brand-ink) !important;
+    background: var(--adf-action) !important;
+    border-color: var(--adf-action) !important;
+    color: #fff !important;
 }
 .btn--primary:hover, .btn-primary:hover, .auth-wrapper-form .btn--primary:hover {
-    background: #4F3E2C !important;
+    background: var(--adf-action-hover) !important;
+    border-color: var(--adf-action-hover) !important;
     color: #fff !important;
 }
 .btn-outline-primary { color: #67513A; border-color: var(--adf-brand); }
@@ -93,3 +96,46 @@ body, input, select, textarea, button, .btn, label, h1, h2, h3, h4, h5, h6 {
 
 .auth-wrapper-form a:not(.btn), .auth-wrapper-form .btn-link { color: #67513A !important; }
 .auth-wrapper-form :where(p, a, div, span:not([class*="tio-"])) { font-family: var(--adf-font) !important; }
+
+/* Shared dashboard control sizes and sidebar rhythm across admin, stores and partner workspaces. */
+:is(body.adf-admin-dashboard, body.adf-store-dashboard, body.adf-dashboard)
+    :is(.btn, button):not(.btn-icon):not(.close) {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard, body.adf-dashboard)
+    :is(.btn-sm, button.btn-sm):not(.btn-icon) {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical {
+    background: #fff !important;
+    border-inline-end: 1px solid var(--adf-line) !important;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical .navbar-brand-wrapper {
+    background: #fff !important;
+    border-bottom: 1px solid var(--adf-line) !important;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical .navbar-vertical-content,
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical .navbar-vertical-content.bg--005555 {
+    background: #fff !important;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical .navbar-nav .nav-link {
+    min-height: 48px;
+    border-radius: 8px;
+    font-family: var(--adf-font) !important;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--adf-muted) !important;
+}
+:is(body.adf-admin-dashboard, body.adf-store-dashboard) .navbar-vertical .navbar-nav .active > .nav-link {
+    background: #eef1e8 !important;
+    box-shadow: inset 3px 0 var(--adf-brand) !important;
+    color: var(--adf-ink) !important;
+}

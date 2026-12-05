@@ -44,7 +44,7 @@
     @include('shared.design-system')
 </head>
 
-<body class="footer-offset">
+<body class="footer-offset adf-store-dashboard">
     @if (env('APP_MODE')=='demo')
     <div class="direction-toggle">
         <i class="tio-settings"></i>

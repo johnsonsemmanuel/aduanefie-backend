@@ -4,7 +4,7 @@ use Tests\TestCase;
 use App\Models\{Admin,RegionalTour,RegionalVisitRequest,MarketerInvitation};
 use App\Services\{RegionalVisitRequestService,MarketerInvitationService,MarketerAccessService,MarketerCommissionService};
 use App\Http\Controllers\{MarketerPortalController,RegionalVisitRequestController};
-use Illuminate\Support\Facades\{Schema,DB,Auth,Hash,Mail};
+use Illuminate\Support\Facades\{Schema,DB,Auth,Hash,Mail,Http};
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -120,6 +120,14 @@ class MarketerWorkspaceTest extends TestCase {
  public function test_invitation_delivery_failure_is_visible_and_retryable(): void {
   $actor=$this->actor();Mail::shouldReceive('raw')->once()->andThrow(new \RuntimeException('provider fixture failure'));
   $first=(new MarketerInvitationService())->issue($actor);$this->assertFalse($first['sent']);$this->assertSame('failed',$first['invitation']->fresh()->delivery_status);
+ }
+ public function test_marketer_invitation_delivery_uses_the_configured_sms_provider_without_external_sends(): void {
+  Schema::create('addon_settings',function(Blueprint $t){$t->id();$t->string('key_name');$t->string('settings_type');$t->string('mode')->nullable();$t->text('live_values')->nullable();$t->text('test_values')->nullable();$t->timestamps();});
+  DB::table('addon_settings')->insert(['key_name'=>'intekhost','settings_type'=>'sms_config','mode'=>'live','live_values'=>json_encode(['status'=>1,'api_key'=>'synthetic-key','api_url'=>'https://sms.test/send','sender_id'=>226]),'created_at'=>now(),'updated_at'=>now()]);
+  $actor=$this->actor();$actor->phone='+233241234567';$actor->save();Mail::fake();Http::fake(['https://sms.test/*'=>Http::response(['status'=>'ok'],200)]);
+  $result=(new MarketerInvitationService())->issue($actor);
+  $this->assertTrue($result['sent']);$this->assertSame('sent',$result['invitation']->fresh()->delivery_status);
+  Http::assertSent(fn($request)=>$request->url()==='https://sms.test/send' && $request['recipients']===['+233241234567'] && str_contains($request['message'],'/marketer-activate/'));
  }
  public function test_portal_labels_have_explicit_english_and_french_catalogues(): void {
   $this->assertSame('Forgot password?',__('portal.forgot_password',[],'en'));$this->assertSame('Mot de passe oublié ?',__('portal.forgot_password',[],'fr'));

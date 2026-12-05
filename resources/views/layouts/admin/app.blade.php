@@ -39,7 +39,7 @@ $countryCode= strtolower($country?$country->value:'auto');
     @include('shared.design-system')
 </head>
 
-<body class="footer-offset">
+<body class="footer-offset adf-admin-dashboard">
     @if (env('APP_MODE')=='demo')
         <div class="direction-toggle">
             <i class="tio-settings"></i>

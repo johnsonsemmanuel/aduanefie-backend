@@ -44,10 +44,11 @@ class DashboardController extends Controller
             }
         }
 
-        $top_sell = Item::orderBy("order_count", 'desc')
+        $storeId = Helpers::get_store_id();
+        $top_sell = Item::where('store_id', $storeId)->orderBy("order_count", 'desc')
             ->take(6)
             ->get();
-        $most_rated_items = Item::where('avg_rating' ,'>' ,0)
+        $most_rated_items = Item::where('store_id', $storeId)->where('avg_rating' ,'>' ,0)
         ->orderBy('avg_rating','desc')
         ->take(6)
         ->get();
@@ -55,9 +56,9 @@ class DashboardController extends Controller
         $data['most_rated_items'] = $most_rated_items;
 
         if( Helpers::get_store_data()?->storeConfig?->minimum_stock_for_warning > 0){
-            $items=  Item::where('stock' ,'<=' , Helpers::get_store_data()->storeConfig->minimum_stock_for_warning );
+            $items= Item::where('store_id', $storeId)->where('stock' ,'<=' , Helpers::get_store_data()->storeConfig->minimum_stock_for_warning );
         } else{
-            $items=  Item::where('stock',0 );
+            $items= Item::where('store_id', $storeId)->where('stock',0 );
         }
 
         $out_of_stock_count=  Helpers::get_store_data()->module->module_type != 'food' ?  $items->orderby('stock')->latest()->count() : null;

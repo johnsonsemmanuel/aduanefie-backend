@@ -203,8 +203,8 @@ div.scroll-down {
     border-color: var(--primary-clr, #67513A) !important;
 }
 .btn-primary:hover {
-    background-color: #5A6E36 !important;
-    border-color: #5A6E36 !important;
+    background-color: var(--adf-action-hover, #392C20) !important;
+    border-color: var(--adf-action-hover, #392C20) !important;
 }
 .text-primary {
     color: var(--primary-clr, #67513A) !important;
@@ -236,7 +236,7 @@ div.scroll-down {
     border-color: var(--primary-clr, #67513A) !important;
 }
 .btn-teal:hover {
-    background-color: #5A6E36 !important;
+    background-color: var(--adf-action-hover, #392C20) !important;
 }
 
 /* Consistent focus rings using theme color */
