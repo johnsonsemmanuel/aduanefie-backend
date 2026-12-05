@@ -117,9 +117,14 @@
     @if (session('status'))<div class="alert ok" role="status">{{ session('status') }}</div>@endif
     @yield('content')
     </main>
+    @hasSection('nav')
+        @include('shared.dynamic-submit-model')
+    @endif
 @hasSection('nav')
     </div>
-    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=3') }}" defer></script>
+    <script src="{{ asset('public/assets/admin/js/vendor.min.js') }}"></script>
+    <script src="{{ asset('public/assets/admin/js/view-pages/common.js') }}"></script>
+    <script src="{{ asset('public/assets/admin/js/aduanefie-dashboard-shell.js?v=7') }}" defer></script>
 @endif
 </body>
 </html>

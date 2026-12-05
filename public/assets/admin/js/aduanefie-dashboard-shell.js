@@ -1,5 +1,25 @@
 (() => {
     document.querySelector('[data-form-errors]')?.focus();
+    // The marketer shell reuses the platform's shared Bootstrap confirmation
+    // modal. Keep its note field and action label bound to the selected form.
+    document.addEventListener('click', (event) => {
+        const trigger = event.target instanceof Element
+            ? event.target.closest('.new-dynamic-submit-model')
+            : null;
+        if (!trigger) return;
+
+        const confirm = document.querySelector('#new-dynamic-ok-button');
+        if (!confirm) return;
+        confirm.textContent = trigger.dataset.confirmLabel || 'Yes';
+        const form = document.getElementById(`${trigger.dataset.id}_form`);
+        const note = document.querySelector('#get-text-note');
+        if (form && note) {
+            note.value = '';
+            note.name = trigger.dataset.noteField || '';
+            note.setAttribute('form', form.id);
+        }
+    }, true);
+
     document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (form.dataset.submitting === 'true') { event.preventDefault(); return; }

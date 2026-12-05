@@ -50,14 +50,20 @@
                                 <td><span class="badge">{{ ucfirst($app->status) }}</span></td>
                                 <td>
                                     @if($app->status === 'pending')
-                                        <form method="post" action="{{ route('marketer.backyard-farms.verify', $app->id) }}" style="display:flex;flex-direction:column;gap:6px;min-width:190px;">
-                                            @csrf
-                                            <input type="text" name="verification_notes" placeholder="Site visit notes..." style="padding:6px;font-size:12px;">
-                                            <div style="display:flex;gap:6px;">
-                                                <button type="submit" name="action" value="verify" style="padding:6px 10px;font-size:12px;">Verify Farm</button>
-                                                <button type="submit" name="action" value="reject" class="btn secondary" style="padding:6px 10px;font-size:12px;">Reject</button>
-                                            </div>
-                                        </form>
+                                        @php($verifyId = 'backyard-verify-' . $app->id)
+                                        <div style="display:flex;gap:6px;min-width:190px;">
+                                            <form id="{{ $verifyId }}_form" data-prevent-repeat method="post" action="{{ route('marketer.backyard-farms.verify', $app->id) }}">
+                                                @csrf
+                                                <input type="hidden" name="action" value="verify">
+                                                <button type="submit" class="new-dynamic-submit-model" data-id="{{ $verifyId }}" data-type="resume" data-note-field="verification_notes" data-confirm-label="Confirm verification" data-title="Verify this farm?" data-text="Confirm that you completed a field visit or video check. This records a field verification and does not activate the store." data-success_btn_text="Confirm verification">Verify farm</button>
+                                            </form>
+                                            @php($rejectId = 'backyard-reject-' . $app->id)
+                                            <form id="{{ $rejectId }}_form" data-prevent-repeat method="post" action="{{ route('marketer.backyard-farms.verify', $app->id) }}">
+                                                @csrf
+                                                <input type="hidden" name="action" value="reject">
+                                                <button type="submit" class="btn secondary new-dynamic-submit-model" data-id="{{ $rejectId }}" data-type="deny" data-note-field="rejection_reason" data-confirm-label="Reject application" data-btn_class="btn-danger" data-2nd_btn_text="Keep pending" data-title="Reject this application?" data-text="The application will be marked as rejected and sent back to the admin review queue.">Reject</button>
+                                            </form>
+                                        </div>
                                     @else
                                         <span class="small muted">{{ $app->verification_notes ?? $app->rejection_reason ?? '-' }}</span>
                                     @endif

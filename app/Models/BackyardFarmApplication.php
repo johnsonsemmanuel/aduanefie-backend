@@ -33,6 +33,11 @@ class BackyardFarmApplication extends Model
         return $this->belongsTo(Admin::class, 'verified_by');
     }
 
+    public function zone(): BelongsTo
+    {
+        return $this->belongsTo(Zone::class, 'zone_id');
+    }
+
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);

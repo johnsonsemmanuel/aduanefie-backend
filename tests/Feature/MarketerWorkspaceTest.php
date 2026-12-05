@@ -91,6 +91,21 @@ class MarketerWorkspaceTest extends TestCase {
   $this->assertSame(1,DB::table('farmer_field_checks')->where('store_id',$own)->count());
   $this->assertSame('Observed growing maize',DB::table('farmer_field_checks')->value('notes'));
  }
+ public function test_backyard_rejection_saves_the_reason_entered_by_the_marketer(): void {
+  Schema::create('backyard_farm_applications',function(Blueprint $t){$t->id();$t->integer('marketer_id')->nullable();$t->string('zone_id')->nullable();$t->string('farm_name');$t->string('status');$t->integer('verified_by')->nullable();$t->timestamp('verified_at')->nullable();$t->text('verification_notes')->nullable();$t->text('rejection_reason')->nullable();$t->timestamps();});
+  $marketer=$this->actor();Auth::guard('admin')->setUser($marketer);
+  $id=DB::table('backyard_farm_applications')->insertGetId(['marketer_id'=>$marketer->id,'farm_name'=>'Demo backyard plot','status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
+  $this->portal()->verifyBackyardFarm(Request::create('/','POST',['action'=>'reject','rejection_reason'=>'No access to the site was arranged.']),$id);
+  $application=DB::table('backyard_farm_applications')->where('id',$id)->first();
+  $this->assertSame('rejected',$application->status);$this->assertSame('No access to the site was arranged.',$application->rejection_reason);
+ }
+ public function test_backyard_application_resolves_its_preloaded_zone(): void {
+  Schema::create('zones',function(Blueprint $t){$t->id();$t->string('name');$t->boolean('status')->default(1);$t->timestamps();});
+  Schema::create('backyard_farm_applications',function(Blueprint $t){$t->id();$t->string('farm_name')->nullable();$t->string('zone_id')->nullable();$t->integer('marketer_id')->nullable();$t->string('status')->default('pending');$t->timestamps();});
+  DB::table('zones')->insert(['id'=>4,'name'=>'Ashanti','status'=>1]);
+  $application=\App\Models\BackyardFarmApplication::create(['farm_name'=>'Demo zone link','zone_id'=>'4','status'=>'pending']);
+  $this->assertSame('Ashanti',$application->zone->name);
+ }
  public function test_activation_tokens_are_hashed_single_use_and_expire(): void {
   $actor=$this->actor();$token=Str::random(64);$invite=MarketerInvitation::create(['marketer_id'=>$actor->id,'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addHour()]);$s=new MarketerInvitationService();
   $s->consume($token,'a-new-fixture-password');$this->assertNotNull($invite->fresh()->used_at);$this->assertTrue(Hash::check('a-new-fixture-password',$actor->fresh()->password));
@@ -125,7 +140,7 @@ class MarketerWorkspaceTest extends TestCase {
   foreach($views as $name=>$view) {
    $path=['farmers'=>'/marketer/farmers','farmer'=>'/marketer/farmers/1','account'=>'/marketer/account','visits'=>'/marketer/visit-requests?new=1','overview'=>'/marketer'][$name];
    $request=Request::create($path);$route=app('router')->getRoutes()->match($request);$request->setRouteResolver(fn()=>$route);app()->instance('request',$request);
-   $html=$view->render();$this->assertStringContainsString('Marketer sidebar',$html);$this->assertStringContainsString('id="workspace-menu"',$html);$this->assertStringNotContainsString('mobile-bottom-nav',$html);
+   $html=$view->render();$this->assertStringContainsString('Marketer sidebar',$html);$this->assertStringContainsString('id="workspace-menu"',$html);$this->assertStringContainsString('id="new-dynamic-submit-model"',$html);$this->assertStringNotContainsString('mobile-bottom-nav',$html);
    $this->assertStringContainsString('Farmers',$html);$this->assertStringContainsString('Visits',$html);$this->assertStringContainsString('Account',$html);
    if ($directory=getenv('ADUANEFIE_SCREENSHOT_DIR')) { if(!is_dir($directory))mkdir($directory,0700,true);file_put_contents($directory.'/'.$name.'.html',str_replace(['https://localhost','http://localhost'],['http://127.0.0.1:3012','http://127.0.0.1:3012'],$html)); }
   }
