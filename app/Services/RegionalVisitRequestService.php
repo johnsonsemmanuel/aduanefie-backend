@@ -28,8 +28,8 @@ class RegionalVisitRequestService {
    if (!in_array($to,RegionalVisitRequest::TRANSITIONS[$from]??[],true)) throw ValidationException::withMessages(['status'=>'This status transition is not allowed.']);
    if (in_array($to,['needs_information','declined','cancelled'],true)&&empty(trim($data['decision_note']??''))) throw ValidationException::withMessages(['decision_note'=>'Explain the decision so the marketer knows what to do next.']);
    if ($to==='scheduled') {
-    $tour=RegionalTour::findOrFail($data['tour_id']??0);
-    if (!$tour->start_date || preg_replace('/\s+Region$/i','',$tour->region)!==$request->region || !in_array($tour->status,['upcoming','open','in_progress'],true)) throw ValidationException::withMessages(['tour_id'=>'Choose an upcoming tour in the requested region.']);
+    $tour=RegionalTour::availableForVisitRequests()->find($data['tour_id']??0);
+    if (!$tour || preg_replace('/\s+Region$/i','',$tour->region)!==$request->region || !in_array($tour->status,['upcoming','open','in_progress'],true)) throw ValidationException::withMessages(['tour_id'=>'Choose a current or upcoming dated tour in the requested region.']);
     $request->tour_id=$tour->id;
    }
    $request->fill(['status'=>$to,'decision_note'=>$data['decision_note']??null,'reviewed_by'=>$actor->id,'reviewed_at'=>now()])->save();

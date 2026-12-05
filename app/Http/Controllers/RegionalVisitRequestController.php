@@ -32,7 +32,7 @@ class RegionalVisitRequestController extends Controller {
   $status=$request->query('status','submitted');
   abort_unless($status==='all'||array_key_exists($status,RegionalVisitRequest::TRANSITIONS),422);
   $requests=RegionalVisitRequest::with(['marketer','tour','events'])->when($status!=='all',fn($q)=>$q->where('status',$status))->latest('id')->paginate(20)->withQueryString();
-  $tours=RegionalTour::whereIn('status',['upcoming','open','in_progress'])->orderBy('start_date')->get();
+  $tours=RegionalTour::availableForVisitRequests()->orderBy('start_date')->get();
   return view('admin-views.regional-tours.requests',compact('requests','tours','status'));
  }
  public function adminUpdate(Request $request,int $id,RegionalVisitRequestService $service) {

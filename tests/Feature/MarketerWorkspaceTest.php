@@ -19,7 +19,7 @@ class MarketerWorkspaceTest extends TestCase {
   Schema::create('business_settings',function(Blueprint $t){$t->id();$t->string('key');$t->text('value')->nullable();$t->timestamps();});
   Schema::create('cache',function(Blueprint $t){$t->string('key')->primary();$t->text('value');$t->integer('expiration');});
   Schema::create('admins',function(Blueprint $t){$t->id();$t->string('f_name')->nullable();$t->string('l_name')->nullable();$t->string('email')->nullable();$t->string('phone')->nullable();$t->string('password')->nullable();$t->integer('role_id');$t->string('marketer_region')->nullable();$t->text('two_factor_secret')->nullable();$t->text('two_factor_recovery_codes')->nullable();$t->timestamp('two_factor_confirmed_at')->nullable();$t->bigInteger('two_factor_last_step')->nullable();$t->timestamps();});
-  Schema::create('regional_tours',function(Blueprint $t){$t->id();$t->string('title')->nullable();$t->string('region');$t->string('status');$t->date('start_date')->nullable();$t->integer('lead_marketer_id')->nullable();$t->string('venue')->nullable();$t->timestamps();});
+  Schema::create('regional_tours',function(Blueprint $t){$t->id();$t->string('title')->nullable();$t->string('region');$t->string('status');$t->date('start_date')->nullable();$t->date('end_date')->nullable();$t->integer('lead_marketer_id')->nullable();$t->string('venue')->nullable();$t->timestamps();});
   Schema::create('stores',function(Blueprint $t){$t->id();$t->string('name');$t->integer('marketer_id');$t->boolean('status')->default(0);$t->boolean('marketer_verified')->default(0);$t->timestamp('marketer_verified_at')->nullable();$t->string('cultivation_status')->nullable();$t->date('next_harvest_date')->nullable();$t->text('marketer_verification_notes')->nullable();$t->timestamps();});
   Schema::create('items',function(Blueprint $t){$t->id();$t->integer('store_id');$t->boolean('marketer_verified')->default(0);});
   Schema::create('translations',function(Blueprint $t){$t->id();$t->string('translationable_type');$t->integer('translationable_id');$t->string('locale');$t->string('key');$t->text('value');});
@@ -51,6 +51,20 @@ class MarketerWorkspaceTest extends TestCase {
   $s->transition($admin,$item->id,['status'=>'scheduled','tour_id'=>$tour->id]);$done=$s->transition($admin,$item->id,['status'=>'completed']);
   $this->assertSame($tour->id,(int)$done->tour_id);$this->assertSame('completed',$done->status);$this->assertSame(5,$done->events()->count());
   $this->expectException(ValidationException::class);$s->transition($admin,$item->id,['status'=>'approved']);
+ }
+ public function test_scheduling_rejects_expired_tours_but_allows_an_ongoing_multiday_visit(): void {
+  $s=new RegionalVisitRequestService();$item=$s->create($this->actor(),$this->data());$admin=$this->actor(1);
+  $s->transition($admin,$item->id,['status'=>'approved']);
+  $expired=RegionalTour::create(['region'=>'Ashanti','status'=>'open','start_date'=>today()->subDays(2),'end_date'=>today()->subDay()]);
+  $single=RegionalTour::create(['region'=>'Ashanti','status'=>'open','start_date'=>today()->subDay()]);
+  foreach([$expired->id,$single->id,null] as $id) {
+   try{$s->transition($admin,$item->id,['status'=>'scheduled','tour_id'=>$id]);$this->fail('Unavailable tour accepted');}
+   catch(ValidationException $e){$this->assertArrayHasKey('tour_id',$e->errors());}
+  }
+  $this->assertSame('approved',$item->fresh()->status);$this->assertSame(2,$item->events()->count());
+  $ongoing=RegionalTour::create(['region'=>'Ashanti Region','status'=>'in_progress','start_date'=>today()->subDay(),'end_date'=>today()->addDay()]);
+  $this->assertSame([$ongoing->id],RegionalTour::availableForVisitRequests()->pluck('id')->all());
+  $this->assertSame('scheduled',$s->transition($admin,$item->id,['status'=>'scheduled','tour_id'=>$ongoing->id])->status);
  }
  public function test_information_requests_require_reason_and_only_owner_can_reply(): void {
   $a=$this->actor();$b=$this->actor();$s=new RegionalVisitRequestService();$item=$s->create($a,$this->data());$admin=$this->actor(1);

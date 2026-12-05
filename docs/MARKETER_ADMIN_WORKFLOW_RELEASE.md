@@ -22,7 +22,7 @@ The marketplace owner-preview gate is preserved. Whether marketer applications s
 
 ## Validation and limits
 
-Backend: 89 tests / 3276 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
+Backend: 90 tests / 3283 assertions pass, including the final delivery-area and expired-submit refinements. Tests cover nonce ownership/idempotence, invalid transitions, region-specific scheduling, additional-information replies, cross-marketer farmer reads/writes, farm/product verification separation, invitation replay/expiry/delivery failures, MFA after activation, registration rollback and rendered marketer workspaces. Blade and route caches compile; changed PHP files lint.
 
 Frontend: application-country change passed the optimized production build and existing 27 regressions.
 
@@ -33,3 +33,5 @@ Still outside this repair batch: offline draft/sync, provider delivery webhooks,
 Final login pass also replaces the unbound CAPTCHA refresh icon with a labelled security-code field and a throttled, no-store challenge refresh endpoint. Refresh preserves the email/password fields and never returns the code as plaintext. Partner text links use DM Sans; login links use the shared brown rather than the legacy teal. Shared stylesheet version is 8.
 
 The legacy admin password-reset form also referenced an unregistered reload-captcha route and could fail while rendering. That unused script is removed, the form shares the design-system stylesheet, and password-reset email requests are throttled. No reset email was requested in production during verification.
+
+Follow-up scheduling check: admin choices and server validation now share a dated-tour eligibility rule. Expired tours are excluded even when their status is stale; ongoing multi-day tours remain available through their end date. Missing selections return a validation message, with no request/history changes on failure. Regression coverage includes expired one-day and multi-day tours and an ongoing visit. Authenticated production role walkthrough remains pending sign-in.

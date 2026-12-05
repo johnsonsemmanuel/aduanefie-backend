@@ -52,6 +52,18 @@ class RegionalTour extends Model
         'capacity' => 'integer',
     ];
 
+    public function scopeAvailableForVisitRequests($query)
+    {
+        return $query->whereIn('status', [self::STATUS_UPCOMING, self::STATUS_OPEN, self::STATUS_IN_PROGRESS])
+            ->whereNotNull('start_date')
+            ->where(function ($dates) {
+                $dates->whereDate('end_date', '>=', today()->toDateString())
+                    ->orWhere(function ($singleDay) {
+                        $singleDay->whereNull('end_date')->whereDate('start_date', '>=', today()->toDateString());
+                    });
+            });
+    }
+
     public function leadMarketer(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'lead_marketer_id');
