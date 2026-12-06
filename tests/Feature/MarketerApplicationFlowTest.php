@@ -59,6 +59,8 @@ class MarketerApplicationFlowTest extends TestCase
             $migration = require database_path('migrations/' . $file);
             $migration->up();
         }
+        $consumedAtMigration = require database_path('migrations/2026_12_06_000001_add_consumed_at_to_marketer_phone_verifications.php');
+        $consumedAtMigration->up();
     }
 
     private function configureProviders(): void
@@ -274,6 +276,46 @@ class MarketerApplicationFlowTest extends TestCase
 
         $this->postJson('/api/v1/marketer-applications', $this->applicationPayload([
             'verification_token' => $tampered,
+        ]))->assertStatus(422)->assertJsonPath('errors.0.code', 'verification');
+
+        $this->assertSame(0, MarketerApplication::count());
+    }
+
+    public function test_verification_proof_cannot_be_replayed_for_another_application(): void
+    {
+        Mail::fake();
+        $this->configureProviders();
+        $this->fakeResolution(true);
+
+        $token = $this->postJson('/api/v1/marketer-applications/verify-payout', [
+            'account_number' => '0241234567',
+            'momo_network' => 'MTN',
+        ])->json('token');
+
+        $this->postJson('/api/v1/marketer-applications', $this->applicationPayload([
+            'verification_token' => $token,
+        ]))->assertStatus(201);
+        $this->postJson('/api/v1/marketer-applications', $this->applicationPayload([
+            'email' => 'another@example.com',
+            'verification_token' => $token,
+        ]))->assertStatus(422)->assertJsonPath('errors.0.code', 'verification');
+
+        $this->assertSame(1, MarketerApplication::count());
+    }
+
+    public function test_verification_proof_expires_after_fifteen_minutes(): void
+    {
+        $this->configureProviders();
+        $this->fakeResolution(true);
+
+        $token = $this->postJson('/api/v1/marketer-applications/verify-payout', [
+            'account_number' => '0241234567',
+            'momo_network' => 'MTN',
+        ])->json('token');
+
+        $this->travel(16)->minutes();
+        $this->postJson('/api/v1/marketer-applications', $this->applicationPayload([
+            'verification_token' => $token,
         ]))->assertStatus(422)->assertJsonPath('errors.0.code', 'verification');
 
         $this->assertSame(0, MarketerApplication::count());

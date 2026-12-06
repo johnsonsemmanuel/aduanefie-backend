@@ -2,8 +2,8 @@
 :root {
     --adf-font: "DM Sans", "Open Sans", system-ui, sans-serif;
     --adf-brand: #8B9F69;
-    --adf-action: #4F3E2C;
-    --adf-action-hover: #392C20;
+    --adf-action: #53683F;
+    --adf-action-hover: #435432;
     --adf-ink: #2B1F16;
     --adf-muted: #75644E;
     --adf-line: #E5DFD4;
@@ -53,7 +53,7 @@ nav.tabs a, .mobile-bottom-nav a { min-height: 44px; }
     color: #fff !important;
 }
 .btn-outline-primary { color: #67513A; border-color: var(--adf-brand); }
-.btn-outline-primary:hover { background: #4F3E2C; color: #fff !important; }
+.btn-outline-primary:hover { background: var(--adf-action); border-color: var(--adf-action); color: #fff !important; }
 nav.tabs a.active { color: var(--adf-brand-ink); }
 .adf-partner-portal a:not(.btn):not(.active) { color: #67513A; }
 .adf-partner-portal header.topbar a { color: inherit; }

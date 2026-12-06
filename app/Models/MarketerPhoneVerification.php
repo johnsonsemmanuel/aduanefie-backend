@@ -14,11 +14,13 @@ class MarketerPhoneVerification extends Model
         'verified_name',
         'network',
         'verified_at',
+        'consumed_at',
     ];
 
     protected $casts = [
         'attempts' => 'integer',
         'verified_at' => 'datetime',
+        'consumed_at' => 'datetime',
     ];
 
     public function isVerified(): bool

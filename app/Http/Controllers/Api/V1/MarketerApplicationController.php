@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
 
 class MarketerApplicationController extends Controller
 {
+    private const VERIFICATION_TOKEN_TTL_MINUTES = 15;
+
     public function store(Request $request)
     {
         if (! Schema::hasTable('marketer_applications')) {
@@ -30,24 +33,13 @@ class MarketerApplicationController extends Controller
         // from editable form fields. A manually typed name is only accepted
         // once three failed verifications have been recorded for that number.
         $proof = $this->decodeVerificationToken($request->input('verification_token'));
-        $verification = $proof ? MarketerPhoneVerification::find($proof['id'] ?? null) : null;
-        if (! $proof || ! $verification || $verification->phone !== ($proof['phone'] ?? null)) {
+        if (! $proof) {
             return response()->json([
                 'errors' => [['code' => 'verification', 'message' => 'Verify your mobile money number before applying.']],
             ], 422);
         }
 
         $manual = ($proof['kind'] ?? '') === 'manual';
-        if ($manual && ($verification->attempts < MarketerPhoneVerification::MAX_ATTEMPTS || $verification->isVerified())) {
-            return response()->json([
-                'errors' => [['code' => 'verification', 'message' => 'Manual name entry is not available yet.']],
-            ], 422);
-        }
-        if (! $manual && ! $verification->isVerified()) {
-            return response()->json([
-                'errors' => [['code' => 'verification', 'message' => 'This number has not been verified yet.']],
-            ], 422);
-        }
 
         $validator = Validator::make($request->all(), [
             'full_name' => $manual ? 'required|string|max:150' : 'nullable|string|max:150',
@@ -71,13 +63,12 @@ class MarketerApplicationController extends Controller
             ], 409);
         }
 
+        // Keep a browser retry idempotent while its signed proof is still
+        // valid, without exposing the existing application's PII.
         $existing = MarketerApplication::whereRaw('LOWER(email) = ?', [$email])
             ->where('status', MarketerApplication::STATUS_PENDING)
             ->first();
         if ($existing) {
-            // A duplicate submission must not become a PII lookup endpoint.
-            // Return only the state the applicant needs to know, never the
-            // stored phone, notes or full record.
             return response()->json([
                 'data' => [
                     'status' => $existing->status,
@@ -87,27 +78,72 @@ class MarketerApplicationController extends Controller
             ], 200);
         }
 
-        // The verified number is the one stored on the application. Approval
-        // copies it to the admin account, which is what the payout flow uses.
-        $fullName = $manual
-            ? trim((string) $request->input('full_name'))
-            : (string) $verification->verified_name;
-        $network = $manual
-            ? (trim((string) $request->input('momo_network')) ?: (string) $verification->network)
-            : (string) $verification->network;
+        $result = DB::transaction(function () use ($request, $proof, $manual, $email) {
+            // Lock the verification row so concurrent submissions cannot both
+            // consume the same signed proof.
+            $verification = MarketerPhoneVerification::query()
+                ->lockForUpdate()
+                ->find($proof['id'] ?? null);
+            if (! $verification || $verification->phone !== ($proof['phone'] ?? null)
+                || ! empty($verification->consumed_at)) {
+                return response()->json([
+                    'errors' => [['code' => 'verification', 'message' => 'Verify your mobile money number before applying.']],
+                ], 422);
+            }
+            if ($manual && ($verification->attempts < MarketerPhoneVerification::MAX_ATTEMPTS || $verification->isVerified())) {
+                return response()->json([
+                    'errors' => [['code' => 'verification', 'message' => 'Manual name entry is not available yet.']],
+                ], 422);
+            }
+            if (! $manual && ! $verification->isVerified()) {
+                return response()->json([
+                    'errors' => [['code' => 'verification', 'message' => 'This number has not been verified yet.']],
+                ], 422);
+            }
 
-        $application = MarketerApplication::create([
-            'full_name' => $fullName,
-            'email' => $email,
-            'phone' => $verification->phone,
-            'phone_verified' => ! $manual,
-            'phone_verification_id' => $verification->id,
-            'region' => trim($request->input('region')),
-            'district' => $request->input('district') ? trim($request->input('district')) : null,
-            'momo_network' => $network ?: null,
-            'experience_notes' => $request->input('experience_notes') ? trim($request->input('experience_notes')) : null,
-            'status' => MarketerApplication::STATUS_PENDING,
-        ]);
+            $existing = MarketerApplication::whereRaw('LOWER(email) = ?', [$email])
+                ->where('status', MarketerApplication::STATUS_PENDING)
+                ->first();
+            if ($existing) {
+                return response()->json([
+                    'data' => [
+                        'status' => $existing->status,
+                        'submitted_at' => optional($existing->created_at)->toISOString(),
+                    ],
+                    'message' => 'Your application is already under review. Our team will reach out soon.',
+                ], 200);
+            }
+
+            $fullName = $manual
+                ? trim((string) $request->input('full_name'))
+                : (string) $verification->verified_name;
+            $network = $manual
+                ? (trim((string) $request->input('momo_network')) ?: (string) $verification->network)
+                : (string) $verification->network;
+
+            $application = MarketerApplication::create([
+                'full_name' => $fullName,
+                'email' => $email,
+                'phone' => $verification->phone,
+                'phone_verified' => ! $manual,
+                'phone_verification_id' => $verification->id,
+                'region' => trim($request->input('region')),
+                'district' => $request->input('district') ? trim($request->input('district')) : null,
+                'momo_network' => $network ?: null,
+                'experience_notes' => $request->input('experience_notes') ? trim($request->input('experience_notes')) : null,
+                'status' => MarketerApplication::STATUS_PENDING,
+            ]);
+
+            $verification->forceFill(['consumed_at' => now()])->save();
+
+            return $application;
+        });
+
+        if ($result instanceof \Illuminate\Http\JsonResponse) {
+            return $result;
+        }
+
+        $application = $result;
 
         $this->sendAcknowledgement($application);
 
@@ -259,6 +295,7 @@ class MarketerApplicationController extends Controller
             'name' => $kind === 'verified' ? $verification->verified_name : null,
             'network' => $kind === 'verified' ? $verification->network : null,
             'kind' => $kind,
+            'exp' => now()->addMinutes(self::VERIFICATION_TOKEN_TTL_MINUTES)->timestamp,
         ], JSON_THROW_ON_ERROR);
 
         $encoded = rtrim(strtr(base64_encode($payload), '+/', '-_'), '=');
@@ -279,8 +316,11 @@ class MarketerApplicationController extends Controller
         }
 
         $payload = json_decode(base64_decode(strtr($encoded, '-_', '+/')) ?: '', true);
+        if (! is_array($payload) || (int) ($payload['exp'] ?? 0) < now()->timestamp) {
+            return null;
+        }
 
-        return is_array($payload) ? $payload : null;
+        return $payload;
     }
 
     private function resolvePaystackSecretKey(): ?string
