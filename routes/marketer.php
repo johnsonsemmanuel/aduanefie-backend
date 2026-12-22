@@ -41,6 +41,8 @@ Route::get('marketer-mfa/recovery-codes', [MarketerMfaController::class, 'recove
 
 Route::middleware(MarketerAuthenticated::class)->prefix('marketer')->group(function () {
     Route::get('/', [MarketerPortalController::class, 'dashboard'])->name('marketer.dashboard');
+    Route::get('workspace', [MarketerPortalController::class, 'workspace'])->name('marketer.workspace');
+    Route::get('workspace/data', [MarketerPortalController::class, 'workspaceData'])->name('marketer.workspace.data');
     Route::get('visit-requests', [\App\Http\Controllers\RegionalVisitRequestController::class, 'index'])->name('marketer.visit-requests');
     Route::post('visit-requests', [\App\Http\Controllers\RegionalVisitRequestController::class, 'store'])->middleware('throttle:30,1')->name('marketer.visit-requests.store');
     Route::post('visit-requests/{id}/respond', [\App\Http\Controllers\RegionalVisitRequestController::class, 'respond'])->name('marketer.visit-requests.respond');

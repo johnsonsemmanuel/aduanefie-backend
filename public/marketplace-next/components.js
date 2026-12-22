@@ -1,0 +1,22 @@
+/** Shared presentation primitives for the framework-free Aduanefie UI. */
+export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function notice(content,{compact=false,kind=''}={}){return `<div class="notice${compact?' compact-notice':''}${kind?` ${escapeHtml(kind)}`:''}">${content}</div>`;}
+export function sectionHeading(title,description='',eyebrow=''){return `<div class="section-heading"><div>${eyebrow?`<span class="eyebrow">${escapeHtml(eyebrow)}</span>`:''}<h2>${escapeHtml(title)}</h2>${description?`<p>${escapeHtml(description)}</p>`:''}</div></div>`;}
+export function emptyState({icon='basket',title,message,action,label='Continue'}){return `<div class="empty">${icon}<h3>${escapeHtml(title)}</h3><p>${escapeHtml(message)}</p>${action?`<button class="btn" data-action="${escapeHtml(action)}">${escapeHtml(label)}</button>`:''}</div>`;}
+export function button(label,action,{variant='outline',type='button',disabled=false,className=''}={}){return `<button type="${escapeHtml(type)}" class="btn btn-${escapeHtml(variant)}${className?` ${escapeHtml(className)}`:''}" data-action="${escapeHtml(action)}"${disabled?' disabled':''}>${escapeHtml(label)}</button>`;}
+export function field({label,name,type='text',id=name,required=false,hint='',autocomplete='',value='',control=''}={}){const input=control||`<input id="${escapeHtml(id)}" name="${escapeHtml(name)}" type="${escapeHtml(type)}" value="${escapeHtml(value)}"${autocomplete?` autocomplete="${escapeHtml(autocomplete)}"`:''}${required?' required':''}>`;return `<label class="field"${id?` for="${escapeHtml(id)}"`:''}>${escapeHtml(label)}${input}${hint?`<span class="hint">${escapeHtml(hint)}</span>`:''}</label>`;}
+/** Add consistent, field-specific prompts to native form controls that do not provide one. */
+export function hydrateFormPlaceholders(root=document){
+ const prompts={identity:'Email address or phone number',email:'name@example.com',contact_email:'name@example.com',buyer_email:'name@example.com',phone:'e.g. 024 123 4567',contact_phone:'e.g. 024 123 4567',contact_person_number:'e.g. 024 123 4567',account_number:'Enter the mobile money number',password:'Enter your password',confirm_password:'Enter your password again',new_password:'Choose a new password',otp:'Enter the verification code',reset_token:'Enter the code sent to you',name:'Enter your full name',full_name:'Enter the account holder’s name',applicant_name:'Enter the applicant’s name',buyer_name:'Enter the buyer’s name',organization_name:'Enter your organization name',buyer_company:'Enter your business name',farm_name:'Enter the name of your farm',community:'Enter your town or community',district:'Enter your district or town',address_type:'For example, home or office',primary_crops:'For example, maize, cassava, or tomatoes',commodity:'Enter the commodity',commodity_text:'For example, maize, cocoa, or shea',unit:'For example, bags, kg, or tonnes',quantity:'Enter a quantity',farm_size_acres:'For example, 0.5',estimated_volume:'For example, 10 tonnes per month',tax_or_reg_number:'Enter your registration number',notes:'Add any useful details',sourcing_notes:'Share sourcing requirements or delivery details',experience_notes:'Tell us about your relevant experience',farming_experience:'Tell us about your growing experience',customer_note:'Describe the issue',detail:'Add any helpful details'};
+ const ignored=new Set(['hidden','checkbox','radio','file','submit','button','reset','date','datetime-local','time','color','range','image']);
+ for(const control of root.querySelectorAll('input, textarea')){
+  if(control.placeholder||control.readOnly||control.disabled||ignored.has(control.type))continue;
+  const name=(control.name||'').replace(/\[\]$/,'');
+  if(prompts[name]){control.placeholder=prompts[name];continue;}
+  const label=control.labels?.[0]?.textContent?.replace(/\*/g,'').replace(/\s+/g,' ').trim();
+  if(label)control.placeholder=`Enter ${label.toLowerCase()}`;
+ }
+}
+export function card(content,{className='dashboard-card',label=''}={}){return `<article class="${escapeHtml(className)}"${label?` aria-label="${escapeHtml(label)}"`:''}>${content}</article>`;}
+export function loadingState(message='Loading…'){return `<p class="loading-state" role="status" aria-live="polite">${escapeHtml(message)}</p>`;}
+export function statusBadge(label,{tone='neutral'}={}){return `<span class="pill pill-${escapeHtml(tone)}">${escapeHtml(label)}</span>`;}

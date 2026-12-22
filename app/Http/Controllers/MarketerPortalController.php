@@ -29,34 +29,51 @@ class MarketerPortalController extends Controller
 
     public function dashboard()
     {
+        return redirect()->route('marketer.workspace');
+    }
+
+    public function workspace()
+    {
+        $marketer = Auth::guard('admin')->user();
+
+        return view('marketer.workspace', compact('marketer'));
+    }
+
+    /** Session-authenticated JSON for the plain-JavaScript marketer workspace. */
+    public function workspaceData()
+    {
         $marketer = Auth::guard('admin')->user();
         $summary = $this->commissions->summaryFor($marketer);
-
-        $workspace = app(\App\Services\MarketerWorkspaceService::class)->overview($marketer);
-        $followUpStoreIds = app(\App\Services\MarketerWorkspaceService::class)
-            ->dueFollowUpsFor($marketer)->distinct()->pluck('checks.store_id')->all();
-
         $stores = \App\Models\Store::withoutGlobalScope(\App\Scopes\ZoneScope::class)
             ->where('marketer_id', $marketer->id)
-            ->when($followUpStoreIds, fn ($query) => $query->whereNotIn('id', $followUpStoreIds))
-            ->orderByDesc('id')
-            ->limit(5)
-            ->get();
+            ->orderBy('name')->limit(100)
+            ->get(['id', 'name', 'phone', 'region', 'district', 'status', 'marketer_verified', 'cultivation_status', 'next_harvest_date']);
+        $tourQuery = $this->access->tourQuery($marketer);
+        $registrationQuery = $this->access->registrationQuery($marketer);
+        $tours = $tourQuery
+            ? $tourQuery->orderBy('start_date')->limit(50)->get(['id', 'title', 'region', 'district', 'venue', 'start_date', 'end_date', 'status', 'capacity'])
+            : collect();
+        $registrations = $registrationQuery
+            ? $registrationQuery->with('tour:id,title,region,start_date')->latest('id')->limit(100)->get()
+            : collect();
+        $visitRequests = \App\Models\RegionalVisitRequest::where('marketer_id', $marketer->id)
+            ->latest('id')->limit(20)
+            ->get(['id', 'district', 'purpose', 'farmer_count', 'preferred_from', 'preferred_to', 'meeting_point', 'status', 'decision_note', 'tour_id', 'created_at']);
+        $commissions = MarketerCommission::forMarketer($marketer->id)->with('store:id,name')->latest('id')->limit(30)->get()
+            ->map(fn ($item) => ['id' => $item->id, 'store' => $item->store ? ['name' => $item->store->name] : null, 'order_id' => $item->order_id, 'rate' => $item->rate, 'amount' => $item->amount, 'currency' => $item->currency, 'status' => $item->status, 'created_at' => $item->created_at]);
+        $payouts = MarketerPayout::forMarketer($marketer->id)->latest('id')->limit(20)->get()
+            ->map(fn ($item) => ['id' => $item->id, 'amount' => $item->amount, 'currency' => $item->currency, 'network' => $item->network, 'status' => $item->status, 'created_at' => $item->created_at]);
 
-        // Badges must count this marketer's work, not the whole platform's.
-        // They use the same scoped builders as the queue screens below.
-        $backyardQuery = $this->access->backyardQuery($marketer);
-        $pendingBackyardCount = $backyardQuery
-            ? $backyardQuery->where('status', \App\Models\BackyardFarmApplication::STATUS_PENDING)->count()
-            : 0;
-
-        return view('marketer.dashboard', compact(
-            'marketer',
-            'summary',
-            'workspace',
-            'stores',
-            'pendingBackyardCount'
-        ));
+        return response()->json([
+            'marketer' => ['id' => $marketer->id, 'name' => trim($marketer->f_name . ' ' . $marketer->l_name), 'email' => $marketer->email, 'region' => $marketer->marketer_region, 'code' => $marketer->marketer_code],
+            'summary' => $summary,
+            'stores' => $stores,
+            'tours' => $tours,
+            'registrations' => $registrations,
+            'visitRequests' => $visitRequests,
+            'commissions' => $commissions,
+            'payouts' => $payouts,
+        ]);
     }
 
     private function assignedFarmers()
